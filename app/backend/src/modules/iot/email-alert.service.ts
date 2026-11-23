@@ -60,15 +60,15 @@ export class EmailAlertService {
       return false;
     }
 
-    // 2. Cooldown 7 jam per unit (global per unit)
-    const cooldownKey = payload.unitSerialNumber;
+    // 2. Cooldown 7 jam per jenis masalah untuk unit tersebut (misal: A26051860:HIGH_CONDENSER_TEMP atau A26051860:DOOR_OPEN_PROLONGED)
+    const cooldownKey = `${payload.unitSerialNumber}:${payload.alertType}`;
     const now = Date.now();
     const lastSent = this.alertCooldownMap.get(cooldownKey) || 0;
 
     if (now - lastSent < this.COOLDOWN_MS) {
       const remainingMin = Math.round((this.COOLDOWN_MS - (now - lastSent)) / 60000);
       const remainingHours = (remainingMin / 60).toFixed(1);
-      this.logger.debug(`⏳ Email alert untuk unit ${cooldownKey} sedang dalam cooldown 7 jam (${remainingHours} jam tersisa)`);
+      this.logger.debug(`⏳ Email alert untuk ${cooldownKey} sedang dalam cooldown 7 jam (${remainingHours} jam tersisa)`);
       return false;
     }
 

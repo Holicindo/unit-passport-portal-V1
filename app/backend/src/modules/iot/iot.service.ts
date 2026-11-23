@@ -289,7 +289,7 @@ export class IotService {
           type: 'DOOR_OPEN_PROLONGED',
           currentValue: `Terbuka ${openDurationMinutes} menit`,
           limit: `Maks ${ALERT_THRESHOLDS.DOOR_OPEN_MAX_MINUTES} menit`,
-          severity: 'WARNING',
+          severity: 'CRITICAL',
         });
       }
     }
