@@ -30,6 +30,22 @@ export class IotTelemetryLog {
   @Column({ type: 'float', nullable: true })
   temp_condenser?: number;
 
+  // Sensor tambahan Model A (Evap 2, Cabinet 2) & Model B (Evap 2,3, Cabinet 2,3, Condenser 2)
+  @Column({ type: 'float', nullable: true })
+  temp_evaporator2?: number;
+
+  @Column({ type: 'float', nullable: true })
+  temp_evaporator3?: number;
+
+  @Column({ type: 'float', nullable: true })
+  temp_cabinet2?: number;
+
+  @Column({ type: 'float', nullable: true })
+  temp_cabinet3?: number;
+
+  @Column({ type: 'float', nullable: true })
+  temp_condenser2?: number;
+
   @Column({ type: 'float', nullable: true })
   voltage?: number;
 

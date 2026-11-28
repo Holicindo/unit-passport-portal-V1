@@ -12,10 +12,16 @@ import { EmailAlertService } from './email-alert.service';
 // Struktur payload yang dikirim oleh ESP32
 export interface TelemetryPayload {
   uptimeSec?: number;
-  unitId: string; // Contoh: "HC-0001"
+  unitId: string; // Contoh: "IOT-A-001" atau "A26051860"
   tempCabinet: number;
   tempEvaporator: number;
   tempCondenser: number;
+  // Sensor tambahan Model A & B
+  tempEvaporator2?: number;
+  tempEvaporator3?: number;
+  tempCabinet2?: number;
+  tempCabinet3?: number;
+  tempCondenser2?: number;
   voltage: number;
   current: number;
   power: number;
@@ -136,6 +142,11 @@ export class IotService {
         temp_cabinet: payload.tempCabinet,
         temp_evaporator: payload.tempEvaporator,
         temp_condenser: payload.tempCondenser,
+        temp_evaporator2: payload.tempEvaporator2,
+        temp_evaporator3: payload.tempEvaporator3,
+        temp_cabinet2: payload.tempCabinet2,
+        temp_cabinet3: payload.tempCabinet3,
+        temp_condenser2: payload.tempCondenser2,
         voltage: payload.voltage,
         current: payload.current,
         power: payload.power,
@@ -165,6 +176,11 @@ export class IotService {
       last_temp_cabinet: payload.tempCabinet,
       last_temp_evaporator: payload.tempEvaporator,
       last_temp_condenser: payload.tempCondenser,
+      last_temp_evaporator2: payload.tempEvaporator2,
+      last_temp_evaporator3: payload.tempEvaporator3,
+      last_temp_cabinet2: payload.tempCabinet2,
+      last_temp_cabinet3: payload.tempCabinet3,
+      last_temp_condenser2: payload.tempCondenser2,
       last_voltage: payload.voltage,
       last_power: payload.power,
       last_seen_at: new Date(),
@@ -174,6 +190,11 @@ export class IotService {
       is_door3_open: payload.isDoor3Open,
       is_door4_open: payload.isDoor4Open,
     };
+
+    // Auto-enable IoT flag jika menerima telemetri aktif
+    if (!unit.iot_enabled) {
+      updatePayload.iot_enabled = true;
+    }
 
     // Auto-register iot_unit_id jika belum di-set (matched via serial_number)
     if (!unit.iot_unit_id) {

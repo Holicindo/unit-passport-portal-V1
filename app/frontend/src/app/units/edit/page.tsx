@@ -33,6 +33,11 @@ function EditUnitForm() {
   const [explodedViewUrl, setExplodedViewUrl] = useState('');
   const [circuitDiagramUrl, setCircuitDiagramUrl] = useState('');
 
+  // IoT Hardware Integration
+  const [iotEnabled, setIotEnabled] = useState(false);
+  const [iotModelType, setIotModelType] = useState<'MODEL_A' | 'MODEL_B'>('MODEL_A');
+  const [iotUnitId, setIotUnitId] = useState('');
+
   // Client & Warranty
   const [clients, setClients] = useState<any[]>([]);
   const [clientId, setClientId] = useState('');
@@ -110,6 +115,11 @@ function EditUnitForm() {
         setExplodedViewUrl(unit.exploded_view_url || '');
         setCircuitDiagramUrl(unit.circuit_diagram_url || '');
 
+        // Populate IoT settings
+        setIotEnabled(Boolean(unit.iot_enabled || unit.iot_unit_id));
+        setIotModelType(unit.iot_model_type || 'MODEL_A');
+        setIotUnitId(unit.iot_unit_id || '');
+
         // Populate calibration settings
         if (unit.target_temp_min !== null && unit.target_temp_min !== undefined) setTargetTempMin(String(unit.target_temp_min));
         if (unit.target_temp_max !== null && unit.target_temp_max !== undefined) setTargetTempMax(String(unit.target_temp_max));
@@ -170,6 +180,9 @@ function EditUnitForm() {
         warranty_expiry: warrantyExpiry || undefined,
         exploded_view_url: explodedViewUrl.trim() || undefined,
         circuit_diagram_url: circuitDiagramUrl.trim() || undefined,
+        iot_enabled: iotEnabled,
+        iot_model_type: iotEnabled ? iotModelType : undefined,
+        iot_unit_id: iotEnabled && iotUnitId.trim() ? iotUnitId.trim() : (iotEnabled ? undefined : null),
       });
 
       // Update IoT Calibration & Compressor baseline
@@ -374,9 +387,75 @@ function EditUnitForm() {
           </div>
         </div>
 
-        {/* Section 4: Dokumen Teknis */}
+        {/* Section 4: Integrasi Modul IoT */}
+        <div className={styles.formSection} style={{ border: '1px solid #E2E8F0', background: iotEnabled ? '#F0F9FF' : '#FAFAFA', borderRadius: '12px', padding: '20px', transition: 'all 0.2s ease' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: iotEnabled ? '16px' : '0' }}>
+            <div>
+              <h3 className={styles.sectionTitle} style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', color: '#1E293B' }}>
+                4. Integrasi Modul IoT Monitoring
+              </h3>
+              <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#64748B' }}>
+                Centang jika unit ini dipasangi modul IoT telemetri (ESP32).
+              </p>
+            </div>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem', color: '#0284C7' }}>
+              <input
+                type="checkbox"
+                checked={iotEnabled}
+                onChange={(e) => setIotEnabled(e.target.checked)}
+                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+              />
+              Pasang IoT
+            </label>
+          </div>
+
+          {iotEnabled && (
+            <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px dashed #CBD5E1' }}>
+              <div className={styles.grid}>
+                <div className={styles.formGroup}>
+                  <label>Tipe PCB / Konfigurasi IoT *</label>
+                  <CustomSelect
+                    value={iotModelType}
+                    onChange={(val) => setIotModelType(val as any)}
+                    options={[
+                      {
+                        value: 'MODEL_A',
+                        label: 'Model A: 1 Kompresor - 2 System (2 Evap, 2 Cabinet, 1 Condenser)',
+                      },
+                      {
+                        value: 'MODEL_B',
+                        label: 'Model B: 2 Kompresor - 3 System (3 Evap, 3 Cabinet, 2 Condenser)',
+                      },
+                    ]}
+                  />
+                  <small style={{ color: '#64748B', marginTop: '4px', display: 'block' }}>
+                    {iotModelType === 'MODEL_A' 
+                      ? 'Total 5 sensor suhu + 1 kompresor (1C-2S-4D).' 
+                      : 'Total 8 sensor suhu + 2 kompresor (2C-3S-4D).'}
+                  </small>
+                </div>
+
+                <div className={styles.formGroup}>
+                  <label>IoT Device ID / Serial Modul Fisik</label>
+                  <input
+                    type="text"
+                    value={iotUnitId}
+                    onChange={(e) => setIotUnitId(e.target.value)}
+                    placeholder="Contoh: IOT-A-001 (atau biarkan kosong jika sama dg Serial Unit)"
+                    autoComplete="off"
+                  />
+                  <small style={{ color: '#64748B', marginTop: '4px', display: 'block' }}>
+                    ID stiker/barcode di modul ESP32. Jika kosong, sistem otomatis memakai Serial Number unit.
+                  </small>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Section 5: Dokumen Teknis */}
         <div className={styles.formSection}>
-          <h3 className={styles.sectionTitle}>4. Dokumen Teknis (Level 3 Partner Access)</h3>
+          <h3 className={styles.sectionTitle}>5. Dokumen Teknis (Level 3 Partner Access)</h3>
           <p style={{ fontSize: '0.8rem', color: 'var(--color-space-grey)', marginBottom: '16px', marginTop: '-8px' }}>
             Dokumen berikut hanya dapat diakses oleh pengguna dengan level Partner dan Admin. Masukkan URL langsung ke file PDF atau gambar.
           </p>

@@ -229,6 +229,9 @@ export class UnitsService {
     if (dto.diagram_image_url !== undefined) unit.diagram_image_url = dto.diagram_image_url;
     if (dto.outlet_branch !== undefined) unit.outlet_branch = dto.outlet_branch;
     if (dto.city !== undefined) unit.city = dto.city;
+    if (dto.iot_enabled !== undefined) unit.iot_enabled = dto.iot_enabled;
+    if (dto.iot_model_type !== undefined) unit.iot_model_type = dto.iot_model_type;
+    if (dto.iot_unit_id !== undefined) unit.iot_unit_id = dto.iot_unit_id;
 
     if (dto.current_client_id !== undefined) {
       if (dto.current_client_id === null || dto.current_client_id === '') {

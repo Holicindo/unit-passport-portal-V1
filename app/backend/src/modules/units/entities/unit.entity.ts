@@ -66,8 +66,14 @@ export class Unit {
   @Column({ default: 'ACTIVE' })
   status!: string;
 
-  // --- IoT Real-Time State ---
-  // Diisi oleh Admin saat mendaftarkan alat IoT ke unit ini (Contoh: "HC-0001")
+  // --- IoT Configuration & Real-Time State ---
+  @Column({ default: false })
+  iot_enabled!: boolean;
+
+  @Column({ nullable: true })
+  iot_model_type?: 'MODEL_A' | 'MODEL_B';
+
+  // Diisi oleh Admin saat mendaftarkan alat IoT ke unit ini (Contoh: "IOT-A-001" atau "HC-0001")
   @Column({ nullable: true })
   iot_unit_id?: string;
 
@@ -79,6 +85,22 @@ export class Unit {
 
   @Column({ type: 'float', nullable: true })
   last_temp_condenser?: number;
+
+  // Sensor tambahan untuk Model A (Evap 2 & Cabinet 2) & Model B (Evap 2,3, Cabinet 2,3, Condenser 2)
+  @Column({ type: 'float', nullable: true })
+  last_temp_evaporator2?: number;
+
+  @Column({ type: 'float', nullable: true })
+  last_temp_evaporator3?: number;
+
+  @Column({ type: 'float', nullable: true })
+  last_temp_cabinet2?: number;
+
+  @Column({ type: 'float', nullable: true })
+  last_temp_cabinet3?: number;
+
+  @Column({ type: 'float', nullable: true })
+  last_temp_condenser2?: number;
 
   @Column({ type: 'float', nullable: true })
   last_voltage?: number;

@@ -51,4 +51,18 @@ export class UpdateUnitDto {
   @IsString()
   @IsOptional()
   diagram_image_url?: string;
+
+  @ApiProperty({ example: true, required: false })
+  @IsOptional()
+  iot_enabled?: boolean;
+
+  @ApiProperty({ example: 'MODEL_A', enum: ['MODEL_A', 'MODEL_B'], required: false })
+  @IsString()
+  @IsOptional()
+  iot_model_type?: 'MODEL_A' | 'MODEL_B';
+
+  @ApiProperty({ example: 'IOT-A-001', required: false })
+  @IsString()
+  @IsOptional()
+  iot_unit_id?: string;
 }
