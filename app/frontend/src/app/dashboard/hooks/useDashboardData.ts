@@ -55,7 +55,7 @@ export function useDashboardData() {
           user = JSON.parse(userData);
         }
       } catch { }
-      const isAdmin = user?.role === 'ADMIN';
+      const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN' || user?.role === 'QC';
 
       const [unitsRes, serviceLogsRes, reportsRes, partnersRes] = await Promise.all([
         (isAdmin ? unitApi.findAll(1, 1000) : unitApi.findMyFleet()).catch(() => ({ data: [] })),
