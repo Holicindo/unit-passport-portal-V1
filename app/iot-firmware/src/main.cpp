@@ -18,12 +18,12 @@ const char* mqtt_server = "broker.hivemq.com";
 const int   mqtt_port   = 1883;
 
 // =============================================================================
-// IDENTITAS UNIT
-// Sesuaikan dengan serial number unit yang akan dipasang.
-// Nilai ini harus sama persis dengan kolom serial_number atau iot_unit_id di DB.
+// IDENTITAS UNIT (Otomatis menggunakan MAC Address unik ESP32)
+// Copy nilai "IoT Device ID (MAC)" dari Serial Monitor ke kolom
+// "IoT Device ID / Serial Modul Fisik" di Portal Unit Passport.
 // =============================================================================
-const char* unit_id    = "A26051860";
-const char* mqtt_topic = "holicindo/units/A26051860/telemetry";
+String unit_id    = "";
+String mqtt_topic = "";
 
 // =============================================================================
 // DATA KALIBRASI UNIT (isi setelah unit berjalan penuh)
@@ -304,6 +304,17 @@ void setup() {
     Serial.println("  HOLICINDO IoT Firmware v2.0   ");
     Serial.println("=================================");
 
+    // Generate IoT Device ID unik dari MAC Address ESP32 (contoh: "A4CF12B3E5F7")
+    WiFi.mode(WIFI_STA);
+    unit_id = WiFi.macAddress();
+    unit_id.replace(":", "");
+    mqtt_topic = "holicindo/units/" + unit_id + "/telemetry";
+
+    Serial.print("IoT Device ID (MAC): ");
+    Serial.println(unit_id);
+    Serial.print("MQTT Topic         : ");
+    Serial.println(mqtt_topic);
+
     // Inisialisasi sensor suhu
     sensors.begin();
     sensors.setWaitForConversion(false); // Non-blocking: jangan block loop 750ms
@@ -516,7 +527,7 @@ void loop() {
         Serial.println("--- MQTT PUBLISH ---");
         Serial.println(jsonBuffer);
 
-        bool ok = client.publish(mqtt_topic, jsonBuffer);
+        bool ok = client.publish(mqtt_topic.c_str(), jsonBuffer);
         Serial.println(ok ? "✅ Terkirim!" : "❌ Gagal kirim MQTT");
         Serial.println();
     }
