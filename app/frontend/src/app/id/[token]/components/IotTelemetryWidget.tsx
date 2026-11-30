@@ -484,10 +484,15 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
           }}>
             {/* Kolom Kiri: Kelistrikan */}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <div style={{ minHeight: '20px', display: 'flex', alignItems: 'center', marginBottom: '6px' }}>
+              <div style={{ minHeight: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '6px' }}>
                 <span style={{ fontSize: '0.68rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                   Kelistrikan
                 </span>
+                {unit?.iot_model_type && (
+                  <span style={{ fontSize: '0.58rem', fontWeight: 700, color: '#60a5fa', background: 'rgba(46,91,255,0.12)', border: '1px solid rgba(46,91,255,0.25)', borderRadius: '4px', padding: '1px 6px' }}>
+                    {unit.iot_model_type === 'MODEL_B' ? '2 Kompresor' : '1 Kompresor'}
+                  </span>
+                )}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', flex: 1 }}>
                 {[
@@ -639,13 +644,15 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
               <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Status Pintu</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {/* Tampilkan 4 Pintu jika data P3/P4 ada, atau spesifikasi unit 4 pintu, atau serial A26051860 */}
+              {/* Tampilkan 4 Pintu jika Model A/B, spesifikasi unit 4 pintu, atau data P3/P4 ada */}
               {(
+                unit?.iot_model_type === 'MODEL_A' ||
+                unit?.iot_model_type === 'MODEL_B' ||
                 unit?.specs?.door_count === 4 ||
                 unitModel?.includes('CX1K') ||
                 unit?.serial_number === 'A26051860' ||
-                data.is_door3_open !== undefined && data.is_door3_open !== null ||
-                data.is_door4_open !== undefined && data.is_door4_open !== null
+                (data.is_door3_open !== undefined && data.is_door3_open !== null) ||
+                (data.is_door4_open !== undefined && data.is_door4_open !== null)
               ) ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px' }}>
                   <DoorStatus label="Pintu 1" isOpen={data.is_door1_open} />
