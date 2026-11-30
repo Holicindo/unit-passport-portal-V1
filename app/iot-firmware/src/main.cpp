@@ -401,21 +401,32 @@ void loop() {
         // ── 1. BACA SENSOR SUHU DS18B20 ─────────────────────────────────
         // (requestTemperatures() sudah dipanggil async di atas, tinggal baca)
 
+        auto readSanitizedTemp = [&](int idx) -> float {
+            float t = sensors.getTempCByIndex(idx);
+            return (t == 85.0 || t == -127.0) ? -127.0 : t;
+        };
+
         // Koreksi Index: Pada unit dengan 3 sensor tertancap,
         // ROM ID Kondensor terurut di Index 1 dan Evaporator di Index 2.
-        float tempCabinet    = sensors.getTempCByIndex(0);
-        float tempCondenser  = sensors.getTempCByIndex(1); // Index 1 = Kondensor
-        float tempEvaporator = sensors.getTempCByIndex(2); // Index 2 = Evaporator
-
-        // Sanitasi: -127 = sensor tidak terpasang, 85 = power-on reset DS18B20
-        if (tempCabinet    == 85.0 || tempCabinet    == -127.0) tempCabinet    = -127.0;
-        if (tempEvaporator == 85.0 || tempEvaporator == -127.0) tempEvaporator = -127.0;
-        if (tempCondenser  == 85.0 || tempCondenser  == -127.0) tempCondenser  = -127.0;
+        float tempCabinet     = readSanitizedTemp(0);
+        float tempCondenser   = readSanitizedTemp(1); // Index 1 = Kondensor 1
+        float tempEvaporator  = readSanitizedTemp(2); // Index 2 = Evaporator 1
+        // Sensor tambahan Model A (5 sensor) & Model B (8 sensor)
+        float tempCabinet2    = readSanitizedTemp(3);
+        float tempCabinet3    = readSanitizedTemp(4);
+        float tempEvaporator2 = readSanitizedTemp(5);
+        float tempEvaporator3 = readSanitizedTemp(6);
+        float tempCondenser2  = readSanitizedTemp(7);
 
         Serial.println("--- SENSOR SUHU ---");
-        Serial.print("Kabinet   : "); Serial.print(tempCabinet);    Serial.println("°C");
-        Serial.print("Evaporator: "); Serial.print(tempEvaporator); Serial.println("°C");
-        Serial.print("Kondensor : "); Serial.print(tempCondenser);  Serial.println("°C");
+        Serial.print("Kabinet 1   : "); Serial.print(tempCabinet);    Serial.println("°C");
+        if (tempCabinet2    != -127.0) { Serial.print("Kabinet 2   : "); Serial.print(tempCabinet2);    Serial.println("°C"); }
+        if (tempCabinet3    != -127.0) { Serial.print("Kabinet 3   : "); Serial.print(tempCabinet3);    Serial.println("°C"); }
+        Serial.print("Evaporator 1: "); Serial.print(tempEvaporator); Serial.println("°C");
+        if (tempEvaporator2 != -127.0) { Serial.print("Evaporator 2: "); Serial.print(tempEvaporator2); Serial.println("°C"); }
+        if (tempEvaporator3 != -127.0) { Serial.print("Evaporator 3: "); Serial.print(tempEvaporator3); Serial.println("°C"); }
+        Serial.print("Kondensor 1 : "); Serial.print(tempCondenser);  Serial.println("°C");
+        if (tempCondenser2  != -127.0) { Serial.print("Kondensor 2 : "); Serial.print(tempCondenser2);  Serial.println("°C"); }
 
         // ── 2. BACA PZEM (Kelistrikan) ───────────────────────────────────
         float voltage = pzem.voltage();
@@ -497,8 +508,8 @@ void loop() {
         Serial.print("Pesan  : "); Serial.println(health.alert_message);
         Serial.print("Teknisi: "); Serial.println(health.technician_dispatch ? "DIPERLUKAN" : "TIDAK");
 
-        // ── 5. BUAT PAYLOAD JSON (4 Pintu + Uptime) ──────────────────────
-        StaticJsonDocument<512> doc;
+        // ── 5. BUAT PAYLOAD JSON (8 Sensor + 4 Pintu + Uptime) ───────────
+        StaticJsonDocument<768> doc;
 
         unsigned long uptimeSec = millis() / 1000;
 
@@ -507,6 +518,11 @@ void loop() {
         doc["tempCabinet"]    = tempCabinet;
         doc["tempEvaporator"] = tempEvaporator;
         doc["tempCondenser"]  = tempCondenser;
+        if (tempCabinet2    != -127.0) doc["tempCabinet2"]    = tempCabinet2;
+        if (tempCabinet3    != -127.0) doc["tempCabinet3"]    = tempCabinet3;
+        if (tempEvaporator2 != -127.0) doc["tempEvaporator2"] = tempEvaporator2;
+        if (tempEvaporator3 != -127.0) doc["tempEvaporator3"] = tempEvaporator3;
+        if (tempCondenser2  != -127.0) doc["tempCondenser2"]  = tempCondenser2;
         doc["voltage"]        = voltage;
         doc["current"]        = current;
         doc["power"]          = power;
@@ -520,7 +536,7 @@ void loop() {
         doc["healthMsg"]      = health.alert_message;
         doc["techDispatch"]   = health.technician_dispatch;
 
-        char jsonBuffer[512];
+        char jsonBuffer[768];
         serializeJson(doc, jsonBuffer);
 
         // ── 6. KIRIM KE MQTT ─────────────────────────────────────────────
