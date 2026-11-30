@@ -72,12 +72,16 @@ export class IotService {
    */
   async processTelemetry(payload: TelemetryPayload): Promise<void> {
     // 1. Cari unit yang punya iot_unit_id cocok dengan payload.unitId
-    const unit = await this.unitRepo.findOne({
-      where: [
-        { iot_unit_id: payload.unitId },
-        { serial_number: payload.unitId }
-      ] as any,
+    //    Prioritas: iot_unit_id DULU (unit baru yang di-assign ke alat ini),
+    //    baru fallback ke serial_number (unit lama yang masih hardcode).
+    let unit = await this.unitRepo.findOne({
+      where: { iot_unit_id: payload.unitId } as any,
     });
+    if (!unit) {
+      unit = await this.unitRepo.findOne({
+        where: { serial_number: payload.unitId } as any,
+      });
+    }
 
     if (!unit) {
       this.logger.warn(`⚠️ Tidak ada unit dengan iot_unit_id="${payload.unitId}" di database. Data diabaikan.`);
