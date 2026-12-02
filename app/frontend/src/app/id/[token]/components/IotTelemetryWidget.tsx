@@ -452,7 +452,7 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
             {(() => {
               const isModelB = unit?.iot_model_type === 'MODEL_B';
               return (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
                   {/* === Kabinet === */}
                   <TempCard label="Kabinet 1" rawValue={data.temp_cabinet} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
                   <TempCard label="Kabinet 2" rawValue={data.temp_cabinet2 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
