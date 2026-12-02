@@ -458,6 +458,23 @@ export default function InspectionReportTemplate({
             </td>
             <td className={styles.centerCell}>Meteran</td>
           </tr>
+          <tr>
+            <td>Ukuran Kaca Skat</td>
+            <td colSpan={3} className={styles.centerCell}>
+              {isEdit ? (
+                <input
+                  type="text"
+                  className={styles.cellInput}
+                  placeholder="e.g. 500x400x6mm"
+                  value={data.dimensions?.kaca?.skat || ''}
+                  onChange={(e) => setKaca('skat', e.target.value)}
+                />
+              ) : (
+                data.dimensions?.kaca?.skat || '-'
+              )}
+            </td>
+            <td className={styles.centerCell}>Meteran</td>
+          </tr>
         </tbody>
       </table>
 
