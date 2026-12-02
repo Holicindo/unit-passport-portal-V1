@@ -452,21 +452,25 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
             {(() => {
               const isModelB = unit?.iot_model_type === 'MODEL_B';
               return (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '10px' }}>
-                  {/* === Kabinet === */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: isModelB ? 'repeat(4, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
+                  gap: '10px',
+                }}>
+                  {/* Baris 1: Kabinet 1..N + Kondensor 1 */}
                   <TempCard label="Kabinet 1" rawValue={data.temp_cabinet} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
                   <TempCard label="Kabinet 2" rawValue={data.temp_cabinet2 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
                   {isModelB && (
                     <TempCard label="Kabinet 3" rawValue={data.temp_cabinet3 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
                   )}
-                  {/* === Evaporator === */}
+                  <TempCard label="Kondensor 1" rawValue={data.temp_condenser} min={limits.condenser.min} max={limits.condenser.max} offset={offsets.condenser} icon={Thermometer} isOffline={isOffline} isWarmup={isWarmup} />
+
+                  {/* Baris 2: Evaporator 1..N (sejajar di bawah Kabinet) + Kondensor 2 (di bawah Kondensor 1) */}
                   <TempCard label="Evaporator 1" rawValue={data.temp_evaporator} min={limits.evaporator.min} max={limits.evaporator.max} offset={offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
                   <TempCard label="Evaporator 2" rawValue={data.temp_evaporator2 ?? null} min={limits.evaporator.min} max={limits.evaporator.max} offset={offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
                   {isModelB && (
                     <TempCard label="Evaporator 3" rawValue={data.temp_evaporator3 ?? null} min={limits.evaporator.min} max={limits.evaporator.max} offset={offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
                   )}
-                  {/* === Kondensor === */}
-                  <TempCard label="Kondensor 1" rawValue={data.temp_condenser} min={limits.condenser.min} max={limits.condenser.max} offset={offsets.condenser} icon={Thermometer} isOffline={isOffline} isWarmup={isWarmup} />
                   {isModelB && (
                     <TempCard label="Kondensor 2" rawValue={data.temp_condenser2 ?? null} min={limits.condenser.min} max={limits.condenser.max} offset={offsets.condenser} icon={Thermometer} isOffline={isOffline} isWarmup={isWarmup} />
                   )}
