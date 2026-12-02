@@ -206,8 +206,8 @@ export default function InspectionReportTemplate({
                 檢驗報告 / LAPORAN INSPEKSI PRODUK
               </div>
             </td>
-            <td className={styles.metaGridCell}>
-              <table className={styles.innerMetaTable}>
+            <td className={styles.metaGridCell} style={{ padding: 0, verticalAlign: 'top' }}>
+              <table className={styles.innerMetaTable} style={{ width: '100%', height: '100%', borderCollapse: 'collapse', margin: 0 }}>
                 <tbody>
                   <tr>
                     <td style={{ width: '45%' }}><strong>Serial Number:</strong></td>
@@ -256,8 +256,8 @@ export default function InspectionReportTemplate({
       <table className={styles.infoGridTable}>
         <tbody>
           <tr>
-            <th style={{ width: '12%' }}>Customer</th>
-            <td style={{ width: '38%' }}>{unit?.current_client?.company_name || '客戶 / INTERNAL STOCK'}</td>
+            <th style={{ width: '10%' }}>Customer</th>
+            <td colSpan={3} style={{ width: '40%' }}>{unit?.current_client?.company_name || '客戶 / INTERNAL STOCK'}</td>
             <th style={{ width: '12%' }}>Starting Date</th>
             <td style={{ width: '13%' }}>
               {isEdit ? (
@@ -286,10 +286,31 @@ export default function InspectionReportTemplate({
             </td>
           </tr>
           <tr>
-            <th>Category</th>
-            <td>{unit?.specs?.category || 'Item Code'}</td>
-            <th>Model</th>
-            <td colSpan={3}><strong>{unit ? unit.model_name : 'Dimension Model'}</strong></td>
+            <th style={{ width: '10%' }}>Category</th>
+            <td style={{ width: '13%' }}>{unit?.specs?.category || unit?.category || '-'}</td>
+            <th style={{ width: '10%' }}>Item Code</th>
+            <td style={{ width: '17%' }}>
+              {isEdit ? (
+                <input
+                  type="text"
+                  className={styles.cellInput}
+                  placeholder="F02.PD.xxx"
+                  value={data.header?.item_code ?? unit?.specs?.item_code ?? ''}
+                  onChange={(e) => setHeader('item_code', e.target.value)}
+                />
+              ) : (
+                data.header?.item_code || unit?.specs?.item_code || '-'
+              )}
+            </td>
+            <th style={{ width: '12%' }}>Dimension</th>
+            <td style={{ width: '13%' }}>
+              {unit?.specs?.dimensions ||
+                (data.dimensions?.body?.panjang
+                  ? `${data.dimensions.body.panjang} x ${data.dimensions.body.lebar || '-'} x ${data.dimensions.body.tinggi || '-'}`
+                  : '-')}
+            </td>
+            <th style={{ width: '12%' }}>Model</th>
+            <td style={{ width: '13%' }}><strong>{unit ? unit.model_name : '-'}</strong></td>
           </tr>
         </tbody>
       </table>
