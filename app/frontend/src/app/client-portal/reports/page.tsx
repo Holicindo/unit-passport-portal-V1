@@ -87,8 +87,12 @@ export default function ClientMonthlyReportPage() {
   const summary = reportData?.summary || {};
   const healthList: any[] = reportData?.healthScoreMonthlyReport || [];
   const maintenanceList: any[] = reportData?.maintenanceReport || [];
-  const correctiveList: any[] = maintenanceList.filter((m) => m.taskType === 'CORRECTIVE' || !m.taskType);
-  const preventiveList: any[] = maintenanceList.filter((m) => m.taskType === 'PREVENTIVE');
+  const isPreventiveType = (t?: string) => {
+    const u = (t || '').toUpperCase();
+    return u === 'PREVENTIVE' || u === 'MAINTENANCE' || u === 'PERAWATAN';
+  };
+  const preventiveList: any[] = maintenanceList.filter((m) => isPreventiveType(m.taskType));
+  const correctiveList: any[] = maintenanceList.filter((m) => !isPreventiveType(m.taskType));
 
   // Urutkan unit dari Health Score terendah ke tertinggi
   const sortedHealthList = [...healthList].sort((a, b) => {
