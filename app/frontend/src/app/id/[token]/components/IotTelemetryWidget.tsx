@@ -458,10 +458,10 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
                   gap: '10px',
                 }}>
                   {/* Baris 1: Kabinet 1..N + Kondensor 1 */}
-                  <TempCard label="Kabinet 1" rawValue={data.temp_cabinet} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
-                  <TempCard label="Kabinet 2" rawValue={data.temp_cabinet2 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
+                  <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 1 (Ambient)' : 'Kabinet 1'} rawValue={data.temp_cabinet} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
+                  <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 2 (Cold)' : 'Kabinet 2'} rawValue={data.temp_cabinet2 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
                   {isModelB && (
-                    <TempCard label="Kabinet 3" rawValue={data.temp_cabinet3 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
+                    <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 3 (RTD)' : 'Kabinet 3'} rawValue={data.temp_cabinet3 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
                   )}
                   <TempCard label="Kondensor 1" rawValue={data.temp_condenser} min={limits.condenser.min} max={limits.condenser.max} offset={offsets.condenser} icon={Thermometer} isOffline={isOffline} isWarmup={isWarmup} />
 
@@ -590,7 +590,14 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
                   isFanOnly ? '#d97706' :
                     '#059669';
 
-              const components = [
+              const isModelB = unit?.iot_model_type === 'MODEL_B';
+              const components = isModelB ? [
+                { label: 'Kompresor 1', est: estComp !== null ? parseFloat((estComp / 2).toFixed(2)) : null, baseline: CAL_COMP / 2, active: isAllOn, alert: alertComp },
+                { label: 'Kompresor 2', est: estComp !== null ? parseFloat((estComp / 2).toFixed(2)) : null, baseline: CAL_COMP / 2, active: isAllOn, alert: alertComp },
+                { label: 'Fan Evap 1', est: estEvap !== null ? parseFloat((estEvap / 2).toFixed(2)) : null, baseline: CAL_EVAP / 2, active: isAllOn || isFanOnly, alert: alertEvap },
+                { label: 'Fan Evap 2', est: estEvap !== null ? parseFloat((estEvap / 2).toFixed(2)) : null, baseline: CAL_EVAP / 2, active: isAllOn || isFanOnly, alert: alertEvap },
+                { label: 'Fan Kond.', est: estKond, baseline: CAL_KOND, active: isAllOn || isFanOnly, alert: false },
+              ] : [
                 { label: 'Kompresor', est: estComp, baseline: CAL_COMP, active: isAllOn, alert: alertComp },
                 { label: 'Fan Kond.', est: estKond, baseline: CAL_KOND, active: isAllOn || isFanOnly, alert: false },
                 { label: 'Fan Evap.', est: estEvap, baseline: CAL_EVAP, active: isAllOn || isFanOnly, alert: alertEvap },
@@ -607,7 +614,7 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
                     </span>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', flex: 1 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: isModelB ? 'repeat(auto-fit, minmax(85px, 1fr))' : 'repeat(3, 1fr)', gap: '6px', flex: 1 }}>
                     {components.map(({ label, est, baseline, active, alert }) => {
                       const c = !active ? '#94a3b8' : alert ? '#dc2626' : '#059669';
                       return (
