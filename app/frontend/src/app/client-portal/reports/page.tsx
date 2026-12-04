@@ -31,6 +31,7 @@ export default function ClientMonthlyReportPage() {
   const [showAlarmDetailModal, setShowAlarmDetailModal] = useState(false);
   const [alarmFilter, setAlarmFilter] = useState<'ALL' | 'ACTION_REQUIRED'>('ALL');
   const [loadingUnitId, setLoadingUnitId] = useState<string | null>(null);
+  const [expandedAlertType, setExpandedAlertType] = useState<string | null>(null);
   const [hoveredPoint, setHoveredPoint] = useState<{
     index: number;
     date: string;
@@ -58,6 +59,7 @@ export default function ClientMonthlyReportPage() {
 
   const handleOpenDetail = (row: any) => {
     setLoadingUnitId(row.unitId);
+    setExpandedAlertType(null);
     setTimeout(() => {
       setSelectedUnitDetail(row);
       setLoadingUnitId(null);
@@ -88,8 +90,93 @@ export default function ClientMonthlyReportPage() {
   const correctiveList: any[] = maintenanceList.filter((m) => m.taskType === 'CORRECTIVE' || !m.taskType);
   const preventiveList: any[] = maintenanceList.filter((m) => m.taskType === 'PREVENTIVE');
 
+  // Urutkan unit dari Health Score terendah ke tertinggi
+  const sortedHealthList = [...healthList].sort((a, b) => {
+    const scoreA = a.avgHealthScore ?? Infinity;
+    const scoreB = b.avgHealthScore ?? Infinity;
+    return Number(scoreA) - Number(scoreB);
+  });
+
+  const lowHealthUnits = sortedHealthList.filter(
+    (u) => u.repairRecommended || (u.avgHealthScore !== null && u.avgHealthScore !== undefined && u.avgHealthScore < 80)
+  );
+
+  // Ringkasan bahasa awam untuk customer (sinkron dengan metrics & alerts backend)
+  const getUnitSummary = (row: any) => {
+    const m = row.metrics || {};
+    const alerts: any[] = row.alerts || [];
+    const score = row.avgHealthScore;
+    const isLow = row.repairRecommended || (score !== null && score !== undefined && score < 80);
+
+    const outOfRange = Number(m.tempBreachHours || 0);
+    const maxCond = Number(m.maxCondenserTemp || 0);
+    const doorLong = Number(m.doorOver30mEvents || 0);
+    const duty = Number(m.compressorDutyCycle || 0);
+    const outages = Number(m.offlineOver24hEvents || 0);
+
+    const hasCondenserAlert = maxCond > 42 || alerts.some((a) => (a.type || '').toLowerCase().includes('kondensor') || (a.type || '').toLowerCase().includes('overheat'));
+    const hasDoorAlert = doorLong > 0 || alerts.some((a) => (a.type || '').toLowerCase().includes('pintu'));
+    const hasOutageAlert = outages > 0 || alerts.some((a) => (a.type || '').toLowerCase().includes('mati'));
+    const hasSystemAnomaly = alerts.some((a) => (a.type || '').toLowerCase().includes('anomali'));
+
+    let shortIssue = 'Kondisi unit stabil & optimal';
+    if (outOfRange > 2) shortIssue = 'Suhu kabin sempat di luar batas standar';
+    else if (hasCondenserAlert) shortIssue = 'Suhu kondensor tinggi (perlu pembersihan)';
+    else if (hasDoorAlert) shortIssue = `Pintu terbuka > 30 menit (${doorLong > 0 ? `${doorLong} hari` : 'terdeteksi'})`;
+    else if (duty > 70) shortIssue = 'Beban kerja kompresor cukup tinggi';
+    else if (hasOutageAlert) shortIssue = `Terdapat kendala aliran listrik (${outages > 0 ? `${outages} hari` : 'terdeteksi'})`;
+    else if (isLow || hasSystemAnomaly) shortIssue = 'Performa unit menurun, perlu pengecekan';
+
+    const recommendation =
+      row.recommendation ||
+      (isLow
+        ? 'Disarankan jadwalkan pengecekan teknisi & pembersihan rutin.'
+        : 'Lanjutkan pemantauan berkala.');
+
+    const tempOk = outOfRange <= 2 && !hasCondenserAlert;
+    const usageOk = !hasDoorAlert && !hasOutageAlert;
+    const machineOk = duty <= 70 && !row.repairRecommended && !hasSystemAnomaly;
+
+    return {
+      isLow,
+      shortIssue,
+      recommendation,
+      tempStatus: {
+        label: tempOk ? 'Stabil' : 'Perlu Perhatian',
+        color: tempOk ? '#34d399' : '#fbbf24',
+        bg: tempOk ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+        desc: tempOk
+          ? 'Suhu penyimpanan terjaga aman sesuai standar sepanjang bulan.'
+          : outOfRange > 2
+            ? `Tercatat suhu di luar batas standar selama ${outOfRange} jam.`
+            : 'Suhu kondensor sempat meningkat, disarankan pembersihan area ventilasi/kondensor.',
+      },
+      usageStatus: {
+        label: usageOk ? 'Normal' : 'Perlu Perhatian',
+        color: usageOk ? '#34d399' : '#fbbf24',
+        bg: usageOk ? 'rgba(16, 185, 129, 0.12)' : 'rgba(245, 158, 11, 0.12)',
+        desc: usageOk
+          ? 'Tidak ada insiden pintu terbuka terlalu lama atau listrik padam.'
+          : [
+              hasDoorAlert ? `Terdeteksi pintu terbuka > 30 menit${doorLong > 0 ? ` pada ${doorLong} hari` : ''}.` : '',
+              hasOutageAlert ? `Terdeteksi gangguan aliran listrik${outages > 0 ? ` pada ${outages} hari` : ''}.` : '',
+            ]
+              .filter(Boolean)
+              .join(' '),
+      },
+      machineStatus: {
+        label: machineOk ? 'Optimal' : 'Perlu Pengecekan',
+        color: machineOk ? '#34d399' : '#f87171',
+        bg: machineOk ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+        desc: machineOk
+          ? 'Mesin dan kompresor bekerja normal tanpa tanda kelelahan komponen.'
+          : 'Terdeteksi beban kerja tinggi atau anomali sistem. Disarankan pengecekan teknisi.',
+      },
+    };
+  };
+
   // Seluruh notifikasi / insiden alarm armada pada bulan ini
-  const allFleetAlerts: any[] = healthList.flatMap((u) =>
+  const allFleetAlerts: any[] = sortedHealthList.flatMap((u) =>
     (u.alerts || []).map((a: any) => ({
       ...a,
       serialNumber: u.serialNumber,
@@ -292,6 +379,94 @@ export default function ClientMonthlyReportPage() {
         </div>
       </div>
 
+      {/* Highlight: Unit Perlu Perhatian & Rekomendasi */}
+      {!loading && !error && sortedHealthList.length > 0 && (
+        <div style={{
+          marginBottom: 20,
+          padding: '16px 20px',
+          borderRadius: 12,
+          border: lowHealthUnits.length > 0 ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(16, 185, 129, 0.3)',
+          background: lowHealthUnits.length > 0 ? 'rgba(245, 158, 11, 0.06)' : 'rgba(16, 185, 129, 0.06)',
+        }}>
+          {lowHealthUnits.length > 0 ? (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <AlertTriangle size={18} color="#fbbf24" />
+                <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#fbbf24' }}>
+                  Unit Perlu Perhatian &amp; Rekomendasi ({lowHealthUnits.length} Unit)
+                </h3>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {lowHealthUnits.map((u) => {
+                  const info = getUnitSummary(u);
+                  return (
+                    <div
+                      key={u.unitId}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 12,
+                        padding: '12px 14px',
+                        borderRadius: 10,
+                        background: 'rgba(15, 23, 42, 0.55)',
+                        border: '1px solid rgba(255, 255, 255, 0.08)',
+                      }}
+                    >
+                      <div style={{ flex: '1 1 300px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                          <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.9rem' }}>
+                            {u.serialNumber}
+                          </span>
+                          <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>
+                            {u.modelName} &bull; {u.branch}
+                          </span>
+                          {u.avgHealthScore !== null && u.avgHealthScore !== undefined && (
+                            <span style={{
+                              padding: '2px 8px',
+                              borderRadius: 12,
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              background: u.avgHealthScore >= 70 ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                              color: u.avgHealthScore >= 70 ? '#fbbf24' : '#f87171',
+                              border: `1px solid ${u.avgHealthScore >= 70 ? 'rgba(245, 158, 11, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`,
+                            }}>
+                              Health Score: {u.avgHealthScore}/100
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.82rem', color: '#e2e8f0', marginBottom: 2 }}>
+                          <strong>Temuan:</strong> {info.shortIssue}
+                        </div>
+                        <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+                          <strong>Rekomendasi:</strong> {info.recommendation}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDetail(u)}
+                        className={styles.btnSecondary}
+                        style={{ fontSize: '0.78rem', padding: '6px 12px', whiteSpace: 'nowrap' }}
+                      >
+                        Lihat Ringkasan <ChevronRight size={14} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <CheckCircle2 size={18} color="#34d399" />
+              <span style={{ fontSize: '0.88rem', color: '#e2e8f0', fontWeight: 500 }}>
+                Semua armada dalam kondisi optimal bulan ini. Tidak ada tindakan mendesak yang diperlukan.
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Tabs */}
       <div className={rStyles.tabRow}>
         <button
@@ -356,23 +531,23 @@ export default function ClientMonthlyReportPage() {
                     <th>Model Unit</th>
                     <th>Lokasi Outlet</th>
                     <th style={{ textAlign: 'center' }}>Health Score Bulanan</th>
-                    <th style={{ textAlign: 'center' }}>Duty Cycle Kompresor</th>
-                    <th style={{ textAlign: 'center' }}>Suhu Maks. Kondensor</th>
+                    <th>Catatan &amp; Rekomendasi</th>
                     <th style={{ textAlign: 'center' }}>Status</th>
                     <th style={{ textAlign: 'center' }}>Aksi</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {healthList.length === 0 ? (
+                  {sortedHealthList.length === 0 ? (
                     <tr>
-                      <td colSpan={8} style={{ textAlign: 'center', padding: 32, color: '#94a3b8' }}>
+                      <td colSpan={7} style={{ textAlign: 'center', padding: 32, color: '#94a3b8' }}>
                         Tidak ada unit terdaftar pada armada Anda.
                       </td>
                     </tr>
                   ) : (
-                    healthList.map((row) => {
+                    sortedHealthList.map((row) => {
                       const isRepair = row.repairRecommended;
                       const score = row.avgHealthScore;
+                      const unitSummary = getUnitSummary(row);
                       return (
                         <tr
                           key={row.unitId}
@@ -468,22 +643,12 @@ export default function ClientMonthlyReportPage() {
                             </div>
                           </td>
 
-                          {/* Col 5: Duty Cycle */}
-                          <td className={rStyles.textCenterCell}>
+                          {/* Col 5: Catatan & Rekomendasi */}
+                          <td>
                             <div className={rStyles.cellRow}>
-                              <span className={rStyles.cellLabel}>Duty Cycle</span>
-                              <span className={rStyles.cellValue} style={{ color: '#cbd5e1' }}>
-                                {row.metrics?.compressorDutyCycle ? `${row.metrics.compressorDutyCycle}%` : '58%'}
-                              </span>
-                            </div>
-                          </td>
-
-                          {/* Col 6: Suhu Maks. Kondensor */}
-                          <td className={rStyles.textCenterCell}>
-                            <div className={rStyles.cellRow}>
-                              <span className={rStyles.cellLabel}>Suhu Maks. Kondensor</span>
-                              <span className={rStyles.cellValue} style={{ color: (row.metrics?.maxCondenserTemp || 38) > 42 ? '#f87171' : '#34d399' }}>
-                                {row.metrics?.maxCondenserTemp ? `${row.metrics.maxCondenserTemp}°C` : '38.5°C'}
+                              <span className={rStyles.cellLabel}>Catatan</span>
+                              <span className={rStyles.cellValue} style={{ color: unitSummary.isLow ? '#fbbf24' : '#cbd5e1', fontSize: '0.8rem' }}>
+                                {unitSummary.shortIssue}
                               </span>
                             </div>
                           </td>
@@ -749,477 +914,223 @@ export default function ClientMonthlyReportPage() {
       {/* ══════════════════════════════════════════════════════════════════ */}
       {/* ── MODAL RINCIAN ANALISIS 5 PILAR IOT LENGKAP SAAT UNIT DIKLIK ── */}
       {/* ══════════════════════════════════════════════════════════════════ */}
-      {selectedUnitDetail && (
-        <div
-          className={rStyles.modalOverlay}
-          onClick={() => setSelectedUnitDetail(null)}
-        >
+      {selectedUnitDetail && (() => {
+        const unitSummary = getUnitSummary(selectedUnitDetail);
+        const score = selectedUnitDetail.avgHealthScore;
+        const alerts = selectedUnitDetail.alerts || [];
+        return (
           <div
-            className={rStyles.modalContent}
-            onClick={(e) => e.stopPropagation()}
+            className={rStyles.modalOverlay}
+            onClick={() => setSelectedUnitDetail(null)}
           >
-            {/* Modal Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid rgba(56, 189, 248, 0.15)', paddingBottom: '14px', gap: 10 }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#ffffff' }}>
-                    Rincian Analisis IoT: {selectedUnitDetail.serialNumber}
-                  </h2>
-                  <span style={{
-                    fontSize: '0.7rem',
-                    fontWeight: 800,
-                    padding: '2px 8px',
-                    borderRadius: '12px',
-                    background: 'rgba(56, 189, 248, 0.15)',
-                    color: '#38bdf8',
-                    border: '1px solid rgba(56, 189, 248, 0.3)'
-                  }}>
-                    Periode {formatMonthName(selectedMonth)}
-                  </span>
-                </div>
-                <p style={{ margin: '4px 0 0', fontSize: '0.78rem', color: '#94a3b8' }}>
-                  Model: {selectedUnitDetail.modelName} &bull; Lokasi: {selectedUnitDetail.branch}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedUnitDetail(null)}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.05)',
-                  border: 'none',
-                  borderRadius: '50%',
-                  color: '#94a3b8',
-                  cursor: 'pointer',
-                  padding: '6px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* ── 2. PILAR KESTABILAN SUHU & KUALITAS PENDINGINAN ── */}
-            <div style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(56, 189, 248, 0.15)', borderRadius: '12px', padding: '16px' }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.92rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Thermometer size={16} /> 2. Kestabilan Suhu &amp; Kualitas Pendinginan (Temperature Compliance)
-              </h3>
-              
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 14 }}>
-                <div style={{ background: 'rgba(7, 23, 41, 0.7)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block' }}>Rata-rata Suhu Kabinet</span>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#34d399', marginTop: 2 }}>
-                    {selectedUnitDetail.metrics?.avgCabinetTemp ? `${selectedUnitDetail.metrics.avgCabinetTemp}°C` : '4.8°C'}
+            <div
+              className={rStyles.modalContent}
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: 620 }}
+            >
+              {/* Modal Header */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "1px solid rgba(56, 189, 248, 0.15)", paddingBottom: "14px", gap: 10 }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <h2 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 800, color: "#ffffff" }}>
+                      Ringkasan Performa: {selectedUnitDetail.serialNumber}
+                    </h2>
+                    <span style={{
+                      fontSize: "0.7rem",
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      background: "rgba(56, 189, 248, 0.15)",
+                      color: "#38bdf8",
+                      border: "1px solid rgba(56, 189, 248, 0.3)"
+                    }}>
+                      Periode {formatMonthName(selectedMonth)}
+                    </span>
                   </div>
-                  <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Target Standar: 2.0°C - 8.0°C</span>
+                  <p style={{ margin: "4px 0 0", fontSize: "0.78rem", color: "#94a3b8" }}>
+                    Model: {selectedUnitDetail.modelName} &bull; Lokasi: {selectedUnitDetail.branch}
+                  </p>
                 </div>
-
-                <div style={{ background: 'rgba(7, 23, 41, 0.7)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block' }}>Suhu Puncak Kondensor</span>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: (selectedUnitDetail.metrics?.maxCondenserTemp || 38.5) > 42 ? '#f87171' : '#34d399', marginTop: 2 }}>
-                    {selectedUnitDetail.metrics?.maxCondenserTemp ? `${selectedUnitDetail.metrics.maxCondenserTemp}°C` : '38.5°C'}
-                  </div>
-                  <span style={{ fontSize: '0.68rem', color: (selectedUnitDetail.metrics?.maxCondenserTemp || 38.5) > 42 ? '#f87171' : '#34d399' }}>
-                    {(selectedUnitDetail.metrics?.maxCondenserTemp || 38.5) > 42 ? '⚠️ Terjadi Overheat (> 42°C)' : 'Batas Aman Maks: 42.0°C'}
-                  </span>
-                </div>
-
-                <div style={{ background: 'rgba(7, 23, 41, 0.7)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block' }}>Durasi Suhu di Luar Batas</span>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: (selectedUnitDetail.metrics?.tempBreachHours || 0) > 0 ? '#fbbf24' : '#34d399', marginTop: 2 }}>
-                    {selectedUnitDetail.metrics?.tempBreachHours || 0} Jam
-                  </div>
-                  <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Akumulasi dalam bulan ini</span>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedUnitDetail(null)}
+                  style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: 4 }}
+                  aria-label="Tutup"
+                >
+                  <X size={20} />
+                </button>
               </div>
 
-              {/* Visual Mini-Chart SVG Tren Suhu & Health Score 14 Hari */}
-              <div style={{ marginTop: 10 }}>
-                <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block', marginBottom: 6 }}>
-                  Visualisasi Tren Suhu Kabinet &amp; Kondensor (Periode Bulan Ini):
-                </span>
-                <div style={{ background: '#040d17', borderRadius: '8px', padding: '12px', border: '1px solid rgba(56, 189, 248, 0.15)', overflowX: 'auto' }}>
-                  {(() => {
-                    const trend: any[] = selectedUnitDetail.dailyTrend || [];
-                    const chartW = 560;
-                    const chartH = 110;
-                    const paddingL = 24;
-                    const paddingR = 75; // Ruang aman di kanan agar teks '42°C (Maks)', '8°C', '2°C' tidak terpotong
-                    const paddingY = 16;
-
-                    // Range suhu: Y dari -5°C sampai 55°C
-                    const minT = -5;
-                    const maxT = 55;
-                    const getY = (val: number) => chartH - paddingY - ((val - minT) / (maxT - minT)) * (chartH - 2 * paddingY);
-
-                    const ySafeTop = getY(8);   // Suhu 8°C
-                    const ySafeBottom = getY(2); // Suhu 2°C
-                    const y42 = getY(42);       // Garis batas overheat 42°C
-
-                    if (trend.length === 0) {
-                      return (
-                        <div style={{ textAlign: 'center', padding: '24px 0', color: '#64748b', fontSize: '0.78rem' }}>
-                          Belum ada rekaman riwayat tren suhu untuk unit ini pada periode ini.
-                        </div>
-                      );
-                    }
-
-                    const innerW = chartW - paddingL - paddingR;
-                    const stepX = trend.length > 1 ? innerW / (trend.length - 1) : 0;
-
-                    const cabPoints = trend
-                      .map((d, i) => {
-                        const val = d.cabinetTemp ?? 4.5;
-                        const x = paddingL + i * stepX;
-                        const y = getY(val);
-                        return `${x.toFixed(1)},${y.toFixed(1)}`;
-                      })
-                      .join(' ');
-
-                    const condPoints = trend
-                      .map((d, i) => {
-                        const val = d.condenserTemp ?? 38.0;
-                        const x = paddingL + i * stepX;
-                        const y = getY(val);
-                        return `${x.toFixed(1)},${y.toFixed(1)}`;
-                      })
-                      .join(' ');
-
-                    return (
-                      <>
-                        <div style={{ minWidth: '420px', width: '100%', position: 'relative' }}>
-                          <svg
-                            viewBox={`0 0 ${chartW} ${chartH}`}
-                            style={{ width: '100%', height: 'auto', display: 'block', overflow: 'visible' }}
-                            onMouseLeave={() => setHoveredPoint(null)}
-                          >
-                            {/* Grid line & Labels */}
-                            <line x1={paddingL} y1={y42} x2={chartW - paddingR} y2={y42} stroke="rgba(239, 68, 68, 0.4)" strokeDasharray="3 3" />
-                            <text x={chartW - paddingR + 6} y={y42 + 3} fill="#f87171" fontSize="9" fontWeight="bold">42°C (Maks)</text>
-
-                            {/* Safe Zone (2°C - 8°C) */}
-                            <rect
-                              x={paddingL}
-                              y={Math.min(ySafeTop, ySafeBottom)}
-                              width={innerW}
-                              height={Math.abs(ySafeBottom - ySafeTop)}
-                              fill="rgba(16, 185, 129, 0.12)"
-                            />
-                            <line x1={paddingL} y1={ySafeTop} x2={chartW - paddingR} y2={ySafeTop} stroke="rgba(16, 185, 129, 0.4)" strokeDasharray="2 2" />
-                            <line x1={paddingL} y1={ySafeBottom} x2={chartW - paddingR} y2={ySafeBottom} stroke="rgba(16, 185, 129, 0.4)" strokeDasharray="2 2" />
-                            <text x={chartW - paddingR + 6} y={ySafeTop + 3} fill="#34d399" fontSize="8">8°C</text>
-                            <text x={chartW - paddingR + 6} y={ySafeBottom + 3} fill="#34d399" fontSize="8">2°C</text>
-
-                            {/* Polylines */}
-                            <polyline fill="none" stroke="#f59e0b" strokeWidth="2" strokeDasharray="4 2" points={condPoints} />
-                            <polyline fill="none" stroke="#38bdf8" strokeWidth="2.5" points={cabPoints} />
-
-                            {/* Hover Vertical Guide Line */}
-                            {hoveredPoint && (
-                              <line
-                                x1={hoveredPoint.x}
-                                y1={paddingY}
-                                x2={hoveredPoint.x}
-                                y2={chartH - paddingY}
-                                stroke="rgba(255, 255, 255, 0.35)"
-                                strokeDasharray="2 2"
-                              />
-                            )}
-
-                            {/* Data points & hit-areas */}
-                            {trend.map((d, i) => {
-                              const x = paddingL + i * stepX;
-                              const cabVal = d.cabinetTemp ?? 4.5;
-                              const condVal = d.condenserTemp ?? 38.0;
-                              const yCab = getY(cabVal);
-                              const yCond = getY(condVal);
-                              const isHovered = hoveredPoint?.index === i;
-
-                              return (
-                                <g
-                                  key={i}
-                                  style={{ cursor: 'pointer' }}
-                                  onMouseEnter={() => {
-                                    setHoveredPoint({
-                                      index: i,
-                                      date: d.date,
-                                      cabinetTemp: cabVal,
-                                      condenserTemp: condVal,
-                                      x,
-                                      yCab,
-                                      yCond,
-                                    });
-                                  }}
-                                  onClick={() => {
-                                    setHoveredPoint({
-                                      index: i,
-                                      date: d.date,
-                                      cabinetTemp: cabVal,
-                                      condenserTemp: condVal,
-                                      x,
-                                      yCab,
-                                      yCond,
-                                    });
-                                  }}
-                                >
-                                  {/* Area sentuh/hover lebih lebar untuk kemudahan klik di mobile */}
-                                  <rect
-                                    x={x - Math.max(stepX / 2, 10)}
-                                    y={0}
-                                    width={Math.max(stepX, 20)}
-                                    height={chartH}
-                                    fill="transparent"
-                                  />
-
-                                  {/* Lingkaran titik Suhu Kabinet */}
-                                  <circle
-                                    cx={x}
-                                    cy={yCab}
-                                    r={isHovered ? 5.5 : 3}
-                                    fill="#38bdf8"
-                                    stroke={isHovered ? '#ffffff' : 'none'}
-                                    strokeWidth={isHovered ? 1.5 : 0}
-                                  />
-
-                                  {/* Lingkaran titik Suhu Kondensor */}
-                                  <circle
-                                    cx={x}
-                                    cy={yCond}
-                                    r={isHovered ? 5 : 2.5}
-                                    fill="#f59e0b"
-                                    stroke={isHovered ? '#ffffff' : 'none'}
-                                    strokeWidth={isHovered ? 1.5 : 0}
-                                  />
-
-                                  {/* Tanggal label */}
-                                  <text
-                                    x={x}
-                                    y={chartH - 4}
-                                    fill={isHovered ? '#38bdf8' : '#64748b'}
-                                    fontSize="8"
-                                    fontWeight={isHovered ? 'bold' : 'normal'}
-                                    textAnchor="middle"
-                                  >
-                                    {d.date}
-                                  </text>
-                                </g>
-                              );
-                            })}
-
-                            {/* Tooltip SVG Overlay saat di-hover / disentuh */}
-                            {hoveredPoint && (() => {
-                              const tooltipW = 105;
-                              const tooltipH = 38;
-                              // Hitung agar tooltip tidak terpotong tepi layar kanan/kiri
-                              let tooltipX = hoveredPoint.x - tooltipW / 2;
-                              if (tooltipX < paddingL) tooltipX = paddingL;
-                              if (tooltipX + tooltipW > chartW - paddingR + 10) {
-                                tooltipX = chartW - paddingR + 10 - tooltipW;
-                              }
-                              const tooltipY = Math.max(2, Math.min(hoveredPoint.yCab, hoveredPoint.yCond) - tooltipH - 6);
-
-                              return (
-                                <g style={{ pointerEvents: 'none' }}>
-                                  <rect
-                                    x={tooltipX}
-                                    y={tooltipY}
-                                    width={tooltipW}
-                                    height={tooltipH}
-                                    rx={5}
-                                    fill="rgba(8, 23, 41, 0.95)"
-                                    stroke="rgba(56, 189, 248, 0.6)"
-                                    strokeWidth={1}
-                                  />
-                                  <text x={tooltipX + 6} y={tooltipY + 11} fill="#94a3b8" fontSize="8" fontWeight="600">
-                                    Tgl: {hoveredPoint.date}
-                                  </text>
-                                  <text x={tooltipX + 6} y={tooltipY + 22} fill="#38bdf8" fontSize="8.5" fontWeight="bold">
-                                    ● Kabinet: {hoveredPoint.cabinetTemp}°C
-                                  </text>
-                                  <text x={tooltipX + 6} y={tooltipY + 33} fill="#f59e0b" fontSize="8.5" fontWeight="bold">
-                                    ● Kondensor: {hoveredPoint.condenserTemp}°C
-                                  </text>
-                                </g>
-                              );
-                            })()}
-                          </svg>
-                        </div>
-
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 10, fontSize: '0.7rem', color: '#94a3b8', alignItems: 'center' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ width: 14, height: 3, background: '#38bdf8', borderRadius: 2, display: 'inline-block' }} />
-                            <span>Suhu Kabinet</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ width: 14, height: 2, borderBottom: '2px dashed #f59e0b', display: 'inline-block' }} />
-                            <span>Suhu Kondensor</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ width: 12, height: 8, background: 'rgba(16, 185, 129, 0.25)', border: '1px solid rgba(16, 185, 129, 0.4)', borderRadius: 2, display: 'inline-block' }} />
-                            <span>Zona Standar (2°C - 8°C)</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ width: 12, height: 1, borderBottom: '2px dashed #f87171', display: 'inline-block' }} />
-                            <span>Ambang Overheat (&gt;42°C)</span>
-                          </div>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-            </div>
-
-            {/* ── 3. PILAR EFISIENSI & PERILAKU PENGOPERASIAN DI OUTLET ── */}
-            <div style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(56, 189, 248, 0.15)', borderRadius: '12px', padding: '16px' }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.92rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <DoorOpen size={16} /> 3. Efisiensi &amp; Perilaku Pengoperasian di Outlet (Operational Behavior)
-              </h3>
-              
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-                <div style={{ background: 'rgba(7, 23, 41, 0.7)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block' }}>Rata-rata Buka Pintu / Hari</span>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', marginTop: 2 }}>
-                    {selectedUnitDetail.metrics?.avgDailyDoorOpens || 142} Kali
-                  </div>
-                  <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Aktivitas operasional normal</span>
-                </div>
-
-                <div style={{ background: 'rgba(7, 23, 41, 0.7)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block' }}>Pintu Terbuka &gt; 30 Menit</span>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: (selectedUnitDetail.metrics?.doorOver30mEvents || 0) > 0 ? '#f87171' : '#34d399', marginTop: 2 }}>
-                    {selectedUnitDetail.metrics?.doorOver30mEvents || 0} Insiden
-                  </div>
-                  <span style={{ fontSize: '0.68rem', color: (selectedUnitDetail.metrics?.doorOver30mEvents || 0) > 0 ? '#f87171' : '#94a3b8' }}>
-                    {(selectedUnitDetail.metrics?.doorOver30mEvents || 0) > 0 ? 'Potensi kebocoran dingin & pemborosan daya' : 'Tidak ada kelalaian terdeteksi'}
-                  </span>
-                </div>
-
-                <div style={{ background: 'rgba(7, 23, 41, 0.7)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block' }}>Unit Mati / Non-Operational &gt; 24 Jam</span>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: (selectedUnitDetail.metrics?.offlineOver24hEvents || 0) > 0 ? '#f87171' : '#34d399', marginTop: 2 }}>
-                    {selectedUnitDetail.metrics?.offlineOver24hEvents || 0} Kali
-                  </div>
-                  <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Kendala aliran listrik outlet</span>
-                </div>
-              </div>
-            </div>
-
-            {/* ── 4. PILAR BEBAN KERJA KOMPRESOR & PREDICTIVE MAINTENANCE ── */}
-            <div style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(56, 189, 248, 0.15)', borderRadius: '12px', padding: '16px' }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.92rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Zap size={16} /> 4. Beban Kerja Kompresor &amp; Indikasi Dini (Predictive Maintenance)
-              </h3>
-              
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 12 }}>
-                <div style={{ background: 'rgba(7, 23, 41, 0.7)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block' }}>Duty Cycle Kompresor</span>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: (selectedUnitDetail.metrics?.compressorDutyCycle || 58) > 75 ? '#f87171' : '#34d399', marginTop: 2 }}>
-                    {selectedUnitDetail.metrics?.compressorDutyCycle || 58}%
-                  </div>
-                  <span style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Batas Efisiensi: &lt; 70%</span>
-                </div>
-
-                <div style={{ background: 'rgba(7, 23, 41, 0.7)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-                  <span style={{ fontSize: '0.72rem', color: '#94a3b8', display: 'block' }}>Starts per Hour (Siklus Nyala-Mati)</span>
-                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff', marginTop: 2 }}>
-                    {selectedUnitDetail.metrics?.compressorStartsPerHour || 3.4}x / Jam
-                  </div>
-                  <span style={{ fontSize: '0.68rem', color: '#34d399' }}>Normal (tidak terjadi short-cycling)</span>
-                </div>
-              </div>
-
-              {/* Actionable Advice Box */}
+              {/* Verdict & Health Score */}
               <div style={{
-                background: selectedUnitDetail.repairRecommended ? 'rgba(239, 68, 68, 0.12)' : 'rgba(56, 189, 248, 0.1)',
-                border: selectedUnitDetail.repairRecommended ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(56, 189, 248, 0.25)',
-                borderRadius: '8px',
-                padding: '12px 14px',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 10
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 14,
+                padding: "16px",
+                borderRadius: 12,
+                background: unitSummary.isLow ? "rgba(245, 158, 11, 0.08)" : "rgba(16, 185, 129, 0.08)",
+                border: unitSummary.isLow ? "1px solid rgba(245, 158, 11, 0.3)" : "1px solid rgba(16, 185, 129, 0.25)",
+                marginTop: 16,
               }}>
-                <Info size={16} color={selectedUnitDetail.repairRecommended ? '#f87171' : '#38bdf8'} style={{ marginTop: 2, flexShrink: 0 }} />
-                <div style={{ fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.4 }}>
-                  <strong style={{ color: selectedUnitDetail.repairRecommended ? '#f87171' : '#38bdf8' }}>Rekomendasi Servis &amp; Pemeliharaan: </strong>
-                  {selectedUnitDetail.recommendation}
+                <div style={{ flex: "1 1 260px" }}>
+                  <div style={{ fontSize: "0.75rem", color: "#94a3b8", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 700, marginBottom: 4 }}>
+                    Kesimpulan Kondisi Unit
+                  </div>
+                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#ffffff", marginBottom: 4 }}>
+                    {unitSummary.shortIssue}
+                  </div>
+                  <div style={{ fontSize: "0.82rem", color: "#cbd5e1", lineHeight: 1.45 }}>
+                    <strong>Rekomendasi:</strong> {unitSummary.recommendation}
+                  </div>
+                </div>
+                <div style={{ textAlign: "center", minWidth: 96 }}>
+                  <div style={{ fontSize: "0.72rem", color: "#94a3b8", marginBottom: 2 }}>Health Score</div>
+                  <div style={{
+                    fontSize: "1.6rem",
+                    fontWeight: 800,
+                    color: score === null || score === undefined ? "#94a3b8" : score >= 80 ? "#34d399" : score >= 70 ? "#fbbf24" : "#f87171",
+                  }}>
+                    {score !== null && score !== undefined ? `${score}/100` : "-"}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* ── 5. PILAR RIWAYAT ALARM BULANAN (INCIDENT LOG) ── */}
-            <div style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(56, 189, 248, 0.15)', borderRadius: '12px', padding: '16px' }}>
-              <h3 style={{ margin: '0 0 12px', fontSize: '0.92rem', color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <AlertTriangle size={16} /> 5. Riwayat Alarm Terdeteksi (Incident Log - {selectedUnitDetail.alerts?.length || 0})
-              </h3>
-              
-              {(!selectedUnitDetail.alerts || selectedUnitDetail.alerts.length === 0) ? (
-                <div style={{ textAlign: 'center', padding: '20px', color: '#34d399', fontSize: '0.82rem', background: 'rgba(16, 185, 129, 0.05)', borderRadius: '8px' }}>
-                  <CheckCircle2 size={18} style={{ display: 'inline', marginRight: 6, verticalAlign: 'text-bottom' }} />
-                  Tidak ada rekaman alarm atau anomali kritis pada unit ini selama periode {formatMonthName(selectedMonth)}.
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '180px', overflowY: 'auto' }}>
-                  {selectedUnitDetail.alerts.map((alert: any) => (
-                    <div
-                      key={alert.id}
-                      style={{
-                        padding: '10px 12px',
-                        background: 'rgba(7, 23, 41, 0.7)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)',
-                        borderRadius: '8px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: 12
-                      }}
-                    >
-                      <div>
-                        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f87171' }}>
-                          {alert.type}
-                        </div>
-                        <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: 2 }}>
-                          {alert.content || alert.title}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                        <span style={{ fontSize: '0.68rem', color: '#94a3b8', display: 'block' }}>
-                          {alert.date ? new Date(alert.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'}
-                        </span>
-                        <span style={{
-                          fontSize: '0.65rem',
-                          fontWeight: 800,
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          background: alert.status === 'Tinjauan Selesai' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                          color: alert.status === 'Tinjauan Selesai' ? '#34d399' : '#fbbf24',
-                          display: 'inline-block',
-                          marginTop: 3
-                        }}>
-                          {alert.status}
-                        </span>
-                      </div>
+              {/* 3 Pilar Ringkasan */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, marginTop: 16 }}>
+                {[
+                  { title: "Kestabilan Suhu", icon: <Thermometer size={16} color={unitSummary.tempStatus.color} />, ...unitSummary.tempStatus },
+                  { title: "Pemakaian Outlet", icon: <DoorOpen size={16} color={unitSummary.usageStatus.color} />, ...unitSummary.usageStatus },
+                  { title: "Kondisi Mesin", icon: <Zap size={16} color={unitSummary.machineStatus.color} />, ...unitSummary.machineStatus },
+                ].map((pillar) => (
+                  <div
+                    key={pillar.title}
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 10,
+                      background: "rgba(15, 23, 42, 0.5)",
+                      border: "1px solid rgba(255, 255, 255, 0.08)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.8rem", fontWeight: 700, color: "#e2e8f0" }}>
+                        {pillar.icon} {pillar.title}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                    <span style={{
+                      display: "inline-block",
+                      padding: "2px 8px",
+                      borderRadius: 10,
+                      fontSize: "0.7rem",
+                      fontWeight: 700,
+                      color: pillar.color,
+                      background: pillar.bg,
+                      marginBottom: 6,
+                    }}>
+                      {pillar.label}
+                    </span>
+                    <p style={{ margin: 0, fontSize: "0.78rem", color: "#94a3b8", lineHeight: 1.4 }}>
+                      {pillar.desc}
+                    </p>
+                  </div>
+                ))}
+              </div>
 
-            {/* Modal Actions */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid rgba(56, 189, 248, 0.15)', paddingTop: '16px' }}>
-              <button
-                type="button"
-                className={styles.btnSecondary}
-                onClick={() => setSelectedUnitDetail(null)}
-                style={{ padding: '8px 20px', fontSize: '0.85rem' }}
-              >
-                Tutup
-              </button>
+              {/* Riwayat Alarm jika ada (dikelompokkan + bisa di-expand untuk lihat tanggal & jam) */}
+              {alerts.length > 0 && (() => {
+                const groupedAlerts = Object.values(
+                  alerts.reduce((acc: Record<string, { label: string; days: Set<string>; latestDate: string | null; byDay: Record<string, Set<string>> }>, a: any) => {
+                    const label = a.message || a.type || "Anomali terdeteksi";
+                    const rawDate = a.date || a.createdAt;
+                    const d = rawDate ? new Date(rawDate) : null;
+                    const dayKey = d ? d.toISOString().split("T")[0] : "unknown";
+                    const timeStr = d ? d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+                    if (!acc[label]) {
+                      acc[label] = { label, days: new Set(), latestDate: rawDate || null, byDay: {} };
+                    }
+                    acc[label].days.add(dayKey);
+                    if (!acc[label].byDay[dayKey]) acc[label].byDay[dayKey] = new Set();
+                    if (timeStr) acc[label].byDay[dayKey].add(timeStr);
+                    if (rawDate && (!acc[label].latestDate || new Date(rawDate) > new Date(acc[label].latestDate!))) {
+                      acc[label].latestDate = rawDate;
+                    }
+                    return acc;
+                  }, {})
+                );
+                return (
+                  <div style={{ marginTop: 16, padding: "12px 14px", borderRadius: 10, background: "rgba(239, 68, 68, 0.06)", border: "1px solid rgba(239, 68, 68, 0.25)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.82rem", fontWeight: 700, color: "#f87171", marginBottom: 8 }}>
+                      <AlertTriangle size={15} /> Ringkasan Alarm Bulan Ini ({groupedAlerts.length} Jenis)
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      {groupedAlerts.map((g: any, idx: number) => {
+                        const isExpanded = expandedAlertType === g.label;
+                        const dayEntries = Object.entries(g.byDay as Record<string, Set<string>>).sort((a, b) => b[0].localeCompare(a[0]));
+                        return (
+                          <div key={idx} style={{ fontSize: "0.78rem", color: "#e2e8f0" }}>
+                            <div
+                              onClick={() => setExpandedAlertType(isExpanded ? null : g.label)}
+                              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, cursor: "pointer" }}
+                            >
+                              <span>
+                                {g.label} <span style={{ color: "#94a3b8" }}>({g.days.size} hari)</span>
+                              </span>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#94a3b8", whiteSpace: "nowrap" }}>
+                                {g.latestDate ? `Terakhir: ${new Date(g.latestDate).toLocaleDateString("id-ID")}` : ""}
+                                <ChevronDown size={14} style={{ transform: isExpanded ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
+                              </span>
+                            </div>
+                            {isExpanded && (
+                              <div style={{
+                                marginTop: 6,
+                                padding: "8px 10px",
+                                borderRadius: 8,
+                                background: "rgba(15, 23, 42, 0.55)",
+                                border: "1px solid rgba(255, 255, 255, 0.06)",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 4,
+                                maxHeight: 140,
+                                overflowY: "auto",
+                              }}>
+                                {dayEntries.map(([dayKey, times]) => {
+                                  const timeList = Array.from(times).slice(0, 6);
+                                  const dateLabel = dayKey !== "unknown" ? new Date(dayKey).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }) : "-";
+                                  return (
+                                    <div key={dayKey} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: "0.74rem", color: "#cbd5e1" }}>
+                                      <span style={{ fontWeight: 600 }}>{dateLabel}</span>
+                                      <span style={{ color: "#94a3b8", textAlign: "right" }}>
+                                        {timeList.length > 0 ? `${timeList.join(", ")}${times.size > 6 ? ` (+${times.size - 6} lagi)` : ""} WIB` : "Tercatat"}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Modal Actions */}
+              <div style={{ display: "flex", justifyContent: "flex-end", borderTop: "1px solid rgba(56, 189, 248, 0.15)", paddingTop: "16px", marginTop: 18 }}>
+                <button
+                  type="button"
+                  className={styles.btnSecondary}
+                  onClick={() => setSelectedUnitDetail(null)}
+                  style={{ padding: "8px 20px", fontSize: "0.85rem" }}
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ── MODAL RINCIAN SELURUH ALARM ARMADA (POIN 1 & 2) ── */}
       {showAlarmDetailModal && (

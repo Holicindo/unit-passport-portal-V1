@@ -197,12 +197,16 @@ export default function ServiceFormModal(props: ServiceFormModalProps) {
               </div>
             ) : (
               <div>
-                <label style={labelStyle}>Call ID <span style={{ color: '#94a3b8', fontWeight: 400, textTransform: 'none' }}>(opsional — kosongkan untuk otomatis)</span></label>
+                <label style={labelStyle}>Call ID <span style={{ color: '#94a3b8', fontWeight: 400, textTransform: 'none' }}>(4 karakter huruf &amp; angka, opsional — kosongkan untuk otomatis)</span></label>
                 <input
                   type="text"
-                  placeholder="Contoh: 456 atau 18.001"
+                  maxLength={4}
+                  placeholder="Contoh: R190 atau 19AS"
                   value={existingCallId}
-                  onChange={(e) => setExistingCallId && setExistingCallId(e.target.value)}
+                  onChange={(e) => {
+                    const formatted = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+                    if (setExistingCallId) setExistingCallId(formatted);
+                  }}
                   style={fieldStyle}
                 />
               </div>

@@ -168,6 +168,10 @@ export default function ClientFleet() {
     const matchCity = cityFilter === '' || unitCity.toLowerCase() === cityFilter.toLowerCase();
 
     return matchSearch && matchStatus && matchCity;
+  }).sort((a, b) => {
+    const scoreA = a.latest_health_score?.overall_score ?? Infinity;
+    const scoreB = b.latest_health_score?.overall_score ?? Infinity;
+    return Number(scoreA) - Number(scoreB);
   });
 
   // Unique cities for filter — sorted alphabetically

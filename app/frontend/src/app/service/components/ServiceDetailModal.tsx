@@ -213,7 +213,7 @@ export default function ServiceDetailModal({ log, partners, technicianOptions = 
       <div className={styles.modalCard} onClick={(e) => e.stopPropagation()} style={{ maxWidth: '660px' }}>
         <header className={styles.modalHeader}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <h3 className={styles.modalTitle}>Detail Permintaan Servis #{log.id}</h3>
+            <h3 className={styles.modalTitle}>Detail Permintaan Servis #{log.call_id || log.id}</h3>
             <span className={`${styles.badge} ${log.status === 'PENDING' ? styles.badgePending : log.status === 'IN PROGRESS' ? styles.badgeInProgress : log.status === 'COMPLETED' ? styles.badgeCompleted : styles.badgeCancelled}`}>
               Kondisi: {log.status}
             </span>

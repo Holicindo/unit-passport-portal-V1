@@ -67,9 +67,13 @@ export default function ServiceHistorySection({ serviceLogs }: ServiceHistorySec
     try {
       setUploadingLogId(logId);
       const res: any = await serviceLogApi.uploadAttachment(logId, file);
-      const url = res?.url || res?.data?.url;
-      if (url) {
-        setLocalSpkUrls(prev => ({ ...prev, [logId]: url }));
+      const data = res?.data ?? res;
+      const latestAtt = Array.isArray(data?.attachments) && data.attachments.length > 0
+        ? data.attachments[data.attachments.length - 1]
+        : null;
+      const rawUrl = data?.url || data?.attachment?.url || (typeof latestAtt === 'string' ? latestAtt : latestAtt?.url);
+      if (rawUrl) {
+        setLocalSpkUrls(prev => ({ ...prev, [logId]: rawUrl }));
       }
     } catch (err: any) {
       console.error('Failed to upload SPK document:', err);
@@ -386,7 +390,16 @@ export default function ServiceHistorySection({ serviceLogs }: ServiceHistorySec
                       {/* Lampiran SPK */}
                       <td style={{ padding: '10px 12px', verticalAlign: 'top', textAlign: 'center', whiteSpace: 'nowrap' }}>
                         {(() => {
-                          const spkUrl = localSpkUrls[mainLog.id] || mainLog.spk_document_url || (Array.isArray(mainLog.attachments) && mainLog.attachments.find((a: string) => a.includes('spk') || a.endsWith('.pdf')));
+                          const getAttUrl = (a: any) => (typeof a === 'string' ? a : a?.url || '');
+                          const allLogs = [mainLog, ...history];
+                          const rawAttachments = allLogs.flatMap((l: any) => (Array.isArray(l.attachments) ? l.attachments : []));
+                          const existingSpkDoc = allLogs.map((l: any) => l.spk_document_url).find(Boolean);
+                          const spkAttachment =
+                            rawAttachments.find((a: any) => {
+                              const u = getAttUrl(a).toLowerCase();
+                              return u.includes('spk') || u.endsWith('.pdf');
+                            }) || rawAttachments[rawAttachments.length - 1];
+                          const spkUrl = localSpkUrls[mainLog.id] || existingSpkDoc || (spkAttachment ? getAttUrl(spkAttachment) : null);
                           const isUploading = uploadingLogId === mainLog.id;
 
                           return (

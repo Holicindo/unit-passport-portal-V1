@@ -29,7 +29,11 @@ export class ServiceLog {
       this.id = generatePrefixedId('ID');
     }
     if (!this.call_id) {
-      this.call_id = this.id;
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const l1 = letters[Math.floor(Math.random() * letters.length)];
+      const l2 = letters[Math.floor(Math.random() * letters.length)];
+      const digits = String(Math.floor(10 + Math.random() * 90));
+      this.call_id = `${l1}${l2}${digits}`;
     }
   }
 
