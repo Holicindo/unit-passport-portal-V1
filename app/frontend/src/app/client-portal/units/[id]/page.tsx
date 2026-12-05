@@ -829,9 +829,28 @@ export default function ClientUnitDetail() {
                 <Wrench size={18} style={{ display: 'inline', marginRight: 8, color: '#38bdf8', verticalAlign: 'text-bottom' }} />
                 Riwayat Servis
               </h2>
-              <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600 }}>
-                {logs.length} catatan
-              </span>
+              {(() => {
+                const groups: Record<string, any[]> = {};
+                logs.forEach((l: any) => {
+                  const cid = l.call_id || l.id;
+                  if (!groups[cid]) groups[cid] = [];
+                  groups[cid].push(l);
+                });
+                const groupedTickets = Object.values(groups)
+                  .map((list) => {
+                    const sorted = [...list].sort(
+                      (a, b) => new Date(a.created_at || a.service_date || 0).getTime() - new Date(b.created_at || b.service_date || 0).getTime()
+                    );
+                    return { cid: sorted[sorted.length - 1].call_id || sorted[sorted.length - 1].id, mainLog: sorted[sorted.length - 1], history: sorted };
+                  })
+                  .sort((a, b) => new Date(b.mainLog.created_at || b.mainLog.service_date || 0).getTime() - new Date(a.mainLog.created_at || a.mainLog.service_date || 0).getTime());
+
+                return (
+                  <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600 }}>
+                    {groupedTickets.length} tiket
+                  </span>
+                );
+              })()}
             </div>
             <div className={styles.cardBody} style={{ padding: '14px 16px' }}>
               {logs.length === 0 ? (
@@ -840,44 +859,69 @@ export default function ClientUnitDetail() {
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {logs.slice(0, 10).map((log: any) => {
-                    const isExpanded = expandedLogId === log.id;
-                    return (
-                      <div
-                        key={log.id}
-                        onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
-                        style={{
-                          padding: '12px 14px',
-                          borderRadius: '12px',
-                          background: 'rgba(7, 23, 41, 0.55)',
-                          border: '1px solid rgba(56, 189, 248, 0.15)',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease'
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <h4 style={{ margin: 0, fontSize: '0.83rem', fontWeight: 700, color: '#ffffff', lineHeight: 1.3 }}>
-                              {log.action_taken || log.issue_description || 'Servis & Pemeliharaan'}
-                            </h4>
-                            <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: 4 }}>
-                              {log.service_date
-                                ? new Date(log.service_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-                                : '—'}
+                  {(() => {
+                    const groups: Record<string, any[]> = {};
+                    logs.forEach((l: any) => {
+                      const cid = l.call_id || l.id;
+                      if (!groups[cid]) groups[cid] = [];
+                      groups[cid].push(l);
+                    });
+                    const groupedTickets = Object.values(groups)
+                      .map((list) => {
+                        const sorted = [...list].sort(
+                          (a, b) => new Date(a.created_at || a.service_date || 0).getTime() - new Date(b.created_at || b.service_date || 0).getTime()
+                        );
+                        return sorted[sorted.length - 1];
+                      })
+                      .sort((a, b) => new Date(b.created_at || b.service_date || 0).getTime() - new Date(a.created_at || a.service_date || 0).getTime());
+
+                    return groupedTickets.slice(0, 10).map((log: any) => {
+                      const isExpanded = expandedLogId === log.id;
+                      const st = (log.status || '').toUpperCase();
+                      const isDone = st === 'COMPLETED' || st === 'DONE' || st === 'SELESAI';
+                      const isPending = st === 'PENDING';
+                      const badgeStyle = isDone
+                        ? { bg: 'rgba(16, 185, 129, 0.15)', color: '#34d399', border: 'rgba(16, 185, 129, 0.35)', label: 'Selesai' }
+                        : isPending
+                          ? { bg: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24', border: 'rgba(245, 158, 11, 0.3)', label: 'Pending' }
+                          : { bg: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', border: 'rgba(56, 189, 248, 0.3)', label: 'Proses' };
+
+                      return (
+                        <div
+                          key={log.id}
+                          onClick={() => setExpandedLogId(isExpanded ? null : log.id)}
+                          style={{
+                            padding: '12px 14px',
+                            borderRadius: '12px',
+                            background: 'rgba(7, 23, 41, 0.55)',
+                            border: '1px solid rgba(56, 189, 248, 0.15)',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                              <h4 style={{ margin: 0, fontSize: '0.83rem', fontWeight: 700, color: '#ffffff', lineHeight: 1.3 }}>
+                                {log.action_taken || log.issue_description || 'Servis & Pemeliharaan'}
+                              </h4>
+                              <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: 4 }}>
+                                {log.service_date
+                                  ? new Date(log.service_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+                                  : '—'}
+                              </div>
                             </div>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                            <span style={{
-                              background: 'rgba(245, 158, 11, 0.15)',
-                              color: '#f59e0b',
-                              fontSize: '0.65rem',
-                              fontWeight: 700,
-                              padding: '2px 8px',
-                              borderRadius: '10px',
-                              border: '1px solid rgba(245, 158, 11, 0.3)',
-                            }}>
-                              Proses
-                            </span>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                              <span style={{
+                                background: badgeStyle.bg,
+                                color: badgeStyle.color,
+                                fontSize: '0.65rem',
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: '10px',
+                                border: `1px solid ${badgeStyle.border}`,
+                              }}>
+                                {badgeStyle.label}
+                              </span>
                             <ChevronDown
                               size={16}
                               color="#38bdf8"
@@ -903,7 +947,8 @@ export default function ClientUnitDetail() {
                         )}
                       </div>
                     );
-                  })}
+                  });
+                  })()}
 
                   {/* Tombol Tampilkan Riwayat Lebih Banyak jika > 10 */}
                   {logs.length > 10 && (

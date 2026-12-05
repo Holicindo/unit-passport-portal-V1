@@ -649,6 +649,35 @@ export default function CustomerHealthWidget({ unitId, unit, hideAnalytics = fal
           </div>
         </div>
 
+        {/* Summary Card: Aktivitas Pintu Terbuka */}
+        <div style={{
+          padding: '10px 14px',
+          borderRadius: 10,
+          background: 'rgba(15, 23, 42, 0.55)',
+          border: '1px solid rgba(56, 189, 248, 0.16)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}>
+          <span style={{ fontSize: '.76rem', color: '#cbd5e1', fontWeight: 700 }}>
+            Ringkasan Pintu Terbuka
+          </span>
+          <span style={{
+            fontSize: '.76rem',
+            fontWeight: 800,
+            color: isOffline ? '#94a3b8' : (Number(data?.door_avg_recovery_min ?? 0) > 15 ? '#fbbf24' : '#34d399'),
+          }}>
+            {isOffline
+              ? 'Unit Offline'
+              : data?.door_open_count !== undefined
+                ? `${data.door_open_count}x terbuka`
+                : Number(data?.door_avg_recovery_min ?? 0) > 15
+                  ? 'Frekuensi tinggi'
+                  : 'Pola normal'}
+          </span>
+        </div>
+
         {/* Panel Rincian Terbuka (Inline Accordion Panel — 100% Bebas Kepotong) */}
         {activeItem && !isOffline && (
           <div

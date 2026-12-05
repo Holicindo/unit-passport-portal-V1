@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { BarChart2, TableProperties, RefreshCw, TrendingDown, TrendingUp, Minus, Download, ChevronDown, Settings2, X, Check, FileText, WifiOff, Clock } from 'lucide-react';
+import { BarChart2, TableProperties, RefreshCw, TrendingDown, TrendingUp, Minus, Download, ChevronDown, Settings2, X, Check, FileText, WifiOff, Clock, DoorOpen } from 'lucide-react';
 import { iotApi, unitApi } from '@/lib/api';
 import CalibrationModal from './CalibrationModal';
 import OperatingSessionCard from './OperatingSessionCard';
@@ -829,7 +829,7 @@ interface IotHistoryWidgetProps {
 }
 
 export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHistoryWidgetProps) {
-  const [activeTab, setActiveTab] = useState<'temperature' | 'electrical' | 'offline_logs'>('temperature');
+  const [activeTab, setActiveTab] = useState<'temperature' | 'electrical' | 'offline_logs' | 'door_logs'>('temperature');
   const [view, setView] = useState<'chart' | 'table'>('chart');
   const [showCalibrationModal, setShowCalibrationModal] = useState(false);
   const [rangeIdx, setRangeIdx] = useState(2); // default 24 Jam
@@ -1079,6 +1079,63 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
     // Urutkan dari kejadian offline terbaru ke terlama
     return logs.reverse();
   }, [rawData, rangeIdx]);
+
+  // Ekstrak daftar kejadian pintu terbuka dari data mentah sesuai filter waktu
+  const doorLogs = useMemo(() => {
+    if (rawData.length === 0) return [];
+    const logs: Array<{
+      id: string;
+      startTime: string;
+      endTime: string;
+      durationMs: number;
+      durationText: string;
+      isOngoing: boolean;
+    }> = [];
+
+    let openStart: string | null = null;
+
+    const formatDur = (ms: number, ongoing = false) => {
+      const dHours = Math.floor(ms / (1000 * 60 * 60));
+      const dMins = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+      const dSecs = Math.floor((ms % (1000 * 60)) / 1000);
+      const base = dHours > 0 ? `${dHours} Jam ${dMins} Menit` : dMins > 0 ? `${dMins} Menit` : `${dSecs} Detik`;
+      return ongoing ? `${base} (Berlangsung)` : base;
+    };
+
+    for (let i = 0; i < rawData.length; i++) {
+      const p: any = rawData[i];
+      const isOpen = Boolean(p.is_door1_open || p.is_door2_open || p.is_door3_open || p.is_door4_open);
+      if (isOpen && !openStart) {
+        openStart = p.recorded_at;
+      } else if (!isOpen && openStart) {
+        const diff = Math.max(0, new Date(p.recorded_at).getTime() - new Date(openStart).getTime());
+        logs.push({
+          id: `door-${i}`,
+          startTime: openStart,
+          endTime: p.recorded_at,
+          durationMs: diff,
+          durationText: formatDur(diff),
+          isOngoing: false,
+        });
+        openStart = null;
+      }
+    }
+
+    if (openStart) {
+      const nowIso = new Date().toISOString();
+      const diff = Math.max(0, Date.now() - new Date(openStart).getTime());
+      logs.push({
+        id: 'door-current',
+        startTime: openStart,
+        endTime: nowIso,
+        durationMs: diff,
+        durationText: formatDur(diff, true),
+        isOngoing: true,
+      });
+    }
+
+    return logs.reverse();
+  }, [rawData]);
 
   // Table rows — oldest first, limited to 20 unless expanded
   const tableRows = useMemo(() => {
@@ -1645,6 +1702,39 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
             </span>
           )}
         </button>
+        <button
+          onClick={() => setActiveTab('door_logs')}
+          style={{
+            padding: '8px 18px',
+            borderRadius: '10px',
+            border: activeTab === 'door_logs' ? '1.5px solid #f59e0b' : '1px solid rgba(255,255,255,0.1)',
+            background: activeTab === 'door_logs' ? 'rgba(245,158,11,0.15)' : 'rgba(255,255,255,0.05)',
+            color: activeTab === 'door_logs' ? '#fbbf24' : '#94a3b8',
+            fontWeight: 800,
+            fontSize: '0.82rem',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+            fontFamily: 'inherit',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+          }}
+        >
+          <DoorOpen size={13} color={activeTab === 'door_logs' ? '#fbbf24' : '#94a3b8'} />
+          <span>Riwayat Pintu</span>
+          {doorLogs.length > 0 && (
+            <span style={{
+              fontSize: '0.62rem',
+              fontWeight: 800,
+              background: activeTab === 'door_logs' ? '#f59e0b' : 'rgba(245,158,11,0.2)',
+              color: '#ffffff',
+              borderRadius: '20px',
+              padding: '1px 6px',
+            }}>
+              {doorLogs.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Controls Row */}
@@ -2184,6 +2274,90 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
             </div>
           )}
         </>
+      ) : activeTab === 'door_logs' ? (
+        /* ══════════════════ TAB RIWAYAT PINTU TERBUKA ══════════════════ */
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between',
+            background: 'rgba(245, 158, 11, 0.08)',
+            border: '1px solid rgba(245, 158, 11, 0.25)',
+            borderRadius: '13px',
+            padding: '12px 16px',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{
+                width: '32px', height: '32px', borderRadius: '10px',
+                background: 'rgba(245, 158, 11, 0.15)',
+                border: '1px solid rgba(245, 158, 11, 0.3)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <DoorOpen size={16} color="#fbbf24" />
+              </div>
+              <div>
+                <div style={{ fontSize: '0.62rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Log Aktivitas Pintu
+                </div>
+                <div style={{ fontSize: '0.86rem', fontWeight: 900, color: '#f1f5f9' }}>
+                  Total {doorLogs.length} Kejadian Pintu Terbuka Tercatat
+                </div>
+              </div>
+            </div>
+            <span style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+              Periode: {TIME_RANGES[rangeIdx].label}
+            </span>
+          </div>
+
+          <div style={{ border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', overflow: 'hidden' }}>
+            {doorLogs.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '40px 20px', color: '#94a3b8' }}>
+                <DoorOpen size={32} style={{ opacity: 0.35, marginBottom: '8px', color: '#10b981' }} />
+                <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#f1f5f9' }}>Tidak Ada Aktivitas Pintu Terbuka</p>
+                <p style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '4px' }}>Tidak tercatat kejadian pintu terbuka dalam periode {TIME_RANGES[rangeIdx].label}.</p>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto', maxHeight: '420px' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+                  <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
+                    <tr style={{ background: 'rgba(8, 18, 50, 0.95)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+                      <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800, color: '#94a3b8', fontSize: '0.68rem', textTransform: 'uppercase' }}>No</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800, color: '#fbbf24', fontSize: '0.68rem', textTransform: 'uppercase' }}>Mulai Terbuka</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800, color: '#10b981', fontSize: '0.68rem', textTransform: 'uppercase' }}>Selesai / Tertutup</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 800, color: '#38bdf8', fontSize: '0.68rem', textTransform: 'uppercase' }}>Durasi Terbuka</th>
+                      <th style={{ padding: '12px 14px', textAlign: 'center', fontWeight: 800, color: '#94a3b8', fontSize: '0.68rem', textTransform: 'uppercase' }}>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {doorLogs.map((log, idx) => (
+                      <tr key={log.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                        <td style={{ padding: '10px 14px', textAlign: 'center', color: '#94a3b8', fontWeight: 700 }}>{idx + 1}</td>
+                        <td style={{ padding: '10px 14px', color: '#fbbf24', fontWeight: 600 }}>
+                          {new Date(log.startTime).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} WIB
+                        </td>
+                        <td style={{ padding: '10px 14px', color: log.isOngoing ? '#94a3b8' : '#34d399', fontWeight: 600 }}>
+                          {log.isOngoing ? 'Masih Terbuka (Sekarang)' : `${new Date(log.endTime).toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })} WIB`}
+                        </td>
+                        <td style={{ padding: '10px 14px', color: '#e2e8f0', fontWeight: 700 }}>{log.durationText}</td>
+                        <td style={{ padding: '10px 14px', textAlign: 'center' }}>
+                          <span style={{
+                            padding: '3px 8px',
+                            borderRadius: 6,
+                            fontSize: '0.65rem',
+                            fontWeight: 800,
+                            background: log.isOngoing ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.12)',
+                            color: log.isOngoing ? '#fbbf24' : '#34d399',
+                            border: `1px solid ${log.isOngoing ? 'rgba(245, 158, 11, 0.35)' : 'rgba(16, 185, 129, 0.3)'}`,
+                          }}>
+                            {log.isOngoing ? 'SEDANG TERBUKA' : 'SELESAI'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
       ) : (
         /* ══════════════════ TAB RIWAYAT OFFLINE ══════════════════ */
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>

@@ -322,7 +322,11 @@ export default function ClientFleet() {
                       const isWarrantyExpired  = warrantyExp && new Date(warrantyExp) <= today;
 
                       return (
-                        <tr key={unit.id}>
+                        <tr
+                          key={unit.id}
+                          onClick={() => router.push(`/client-portal/units/${encodeURIComponent(unit.id)}`)}
+                          style={{ cursor: 'pointer' }}
+                        >
                           {/* col-1: header = serial + badge sejajar */}
                           <td data-label="Serial Number" className={styles.fleetCardHeaderCell}>
                             <span className={styles.fleetCardHeaderRow}>

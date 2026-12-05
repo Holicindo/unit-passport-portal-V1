@@ -203,6 +203,29 @@ export default function UnitHealthWidget({
         </div>
       </div>
 
+      {/* SUMMARY AKTIVITAS PINTU */}
+      <div style={{
+        background: 'rgba(8, 18, 50, 0.75)',
+        border: `1px solid ${doorGood ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.25)'}`,
+        borderRadius: '8px',
+        padding: '8px 12px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+      }}>
+        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#cbd5e1' }}>
+          Ringkasan Pintu Terbuka
+        </span>
+        <span style={{ fontSize: '0.74rem', fontWeight: 700, color: doorGood ? '#34d399' : '#fbbf24' }}>
+          {data.door_open_count !== undefined
+            ? `${data.door_open_count}x terbuka`
+            : doorGood
+              ? 'Pola normal'
+              : 'Frekuensi tinggi'}
+        </span>
+      </div>
+
       {/* STATUS CARDS */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
         {[
