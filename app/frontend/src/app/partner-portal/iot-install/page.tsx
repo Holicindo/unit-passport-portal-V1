@@ -99,7 +99,7 @@ export default function PartnerIotInstallPage() {
     if (!unit?.id) return;
     setLoadingTelemetry(true);
     try {
-      const res = await iotApi.getLatestTelemetry(unit.id);
+      const res = await iotApi.getLatest(unit.id);
       setTelemetry(res.data);
     } catch {
       // ignore polling error
@@ -147,18 +147,16 @@ export default function PartnerIotInstallPage() {
     setSubmitError('');
     try {
       // 1. Upload foto instalasi
-      const formData = new FormData();
-      photos.forEach(p => formData.append('files', p));
       let uploadedUrls: string[] = [];
       try {
-        const upRes = await unitApi.uploadMedia(formData);
+        const upRes = await unitApi.uploadMedia(photos);
         uploadedUrls = upRes.data?.urls || [];
       } catch {
         // lanjutkan meski upload media mengembalikan format berbeda
       }
 
       // 2. Simpan kalibrasi IoT
-      await iotApi.saveCalibration(unit.id, {
+      await iotApi.updateCalibration(unit.id, {
         cabinet_offset: tempOffsets.cabinet1,
         evaporator_offset: tempOffsets.evap1,
         condenser_offset: tempOffsets.cond1,
