@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { serviceLogApi, unitApi } from '@/lib/api';
 import {
   Wrench, Search, LogOut, QrCode, AlertCircle, Loader2, ChevronDown, CheckCircle2,
-  Layers, Zap, BookOpen, PlayCircle, FileText, ChevronRight
+  Layers, Zap, BookOpen, PlayCircle, FileText, ChevronRight, Wifi
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import styles from './partner-portal.module.css';
@@ -317,6 +317,27 @@ export default function PartnerPortalPage() {
               <div className={styles.brandLabel}>Holicindo Service Portal</div>
             </div>
           </div>
+
+          <button
+            onClick={() => router.push('/partner-portal/iot-install')}
+            style={{
+              background: 'rgba(37, 99, 235, 0.2)',
+              border: '1px solid rgba(96, 165, 250, 0.4)',
+              color: '#60a5fa',
+              borderRadius: '10px',
+              padding: '8px 12px',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              marginRight: '8px',
+            }}
+          >
+            <Wifi size={15} />
+            <span>Instalasi IoT</span>
+          </button>
 
           <div className={styles.profileDropdownContainer}>
             <button className={styles.profileChip} onClick={() => setDropdownOpen(!dropdownOpen)}>
