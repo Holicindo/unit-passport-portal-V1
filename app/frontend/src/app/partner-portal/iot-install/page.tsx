@@ -70,7 +70,7 @@ export default function PartnerIotInstallPage() {
     setSearching(true);
     setSearchError('');
     try {
-      const res = await unitApi.scan(query);
+      const res = await unitApi.findByQrToken(query);
       if (res?.data) {
         setUnit(res.data);
         if (res.data.specs?.iot_limits) {
