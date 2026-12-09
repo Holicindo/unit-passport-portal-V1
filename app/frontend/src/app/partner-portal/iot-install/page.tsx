@@ -602,16 +602,10 @@ export default function PartnerIotInstallPage() {
         </>
       )}
 
-      {showScanner && (
-        <QrScannerModal
-          onClose={() => setShowScanner(false)}
-          onScanSuccess={(token) => {
-            setShowScanner(false);
-            setSearchSn(token);
-            handleFindUnit(token);
-          }}
-        />
-      )}
+      <QrScannerModal
+        isOpen={showScanner}
+        onClose={() => setShowScanner(false)}
+      />
     </div>
   );
 }
