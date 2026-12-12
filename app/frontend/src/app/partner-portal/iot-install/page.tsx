@@ -320,14 +320,14 @@ export default function PartnerIotInstallPage() {
                   onClick={() => setShowWifiGuide(!showWifiGuide)}
                   style={{ width: '100%', padding: '12px', background: '#1e293b', color: '#f8fafc', border: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', fontWeight: 700, fontSize: '0.85rem' }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Wifi size={16} color="#60a5fa" /> Panduan Singkat Setup WiFi ESP32</span>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Wifi size={16} color="#60a5fa" /> Panduan Singkat Setup WiFi</span>
                   {showWifiGuide ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                 </button>
                 {showWifiGuide && (
                   <div style={{ padding: '12px', fontSize: '0.82rem', color: '#cbd5e1', lineHeight: 1.6, background: '#0f172a' }}>
                     1. Nyalakan modul ESP32 di lokasi.<br />
-                    2. Buka pengaturan WiFi HP, sambungkan ke hotspot bernama <strong>Holicindo-IoT / ESP32</strong>.<br />
-                    3. Buka browser HP ke alamat <strong>192.168.4.1</strong> → pilih <strong>Configure WiFi</strong>.<br />
+                    2. Buka pengaturan WiFi HP, sambungkan ke hotspot bernama <strong>Setup Unit Holicindo</strong>.<br />
+                    3. Halaman akan otomatik membuka browser HP ke alamat <strong>192.168.4.1</strong> → pilih <strong>Configure WiFi</strong>.<br />
                     4. Pilih WiFi toko/lokasi, masukkan password, lalu klik <strong>Save</strong>.<br />
                     5. Tunggu ~15 detik hingga ESP32 terhubung ke internet, lalu lanjut ke <strong>Step 2 (Live Test)</strong>.
                   </div>
