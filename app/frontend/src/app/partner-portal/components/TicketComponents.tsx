@@ -266,6 +266,7 @@ export function ProgressModal({
   loading = false,
 }: ProgressModalProps) {
   const [status, setStatus] = useState<string>('IN PROGRESS');
+  const [selectedIndex, setSelectedIndex] = useState<number>(0); // Track which button is selected
   const [actionTaken, setActionTaken] = useState<string>('');
   const [scheduledDate, setScheduledDate] = useState<string>('');
 
@@ -276,6 +277,7 @@ export function ProgressModal({
           ? 'IN PROGRESS'
           : ticket.status || 'IN PROGRESS'
       );
+      setSelectedIndex(0); // Default to first option
       setActionTaken(ticket.action_taken || '');
       setScheduledDate(
         ticket.scheduled_date
@@ -286,6 +288,18 @@ export function ProgressModal({
   }, [ticket]);
 
   if (!isOpen || !ticket) return null;
+
+  const statusOptions = [
+    { val: 'IN PROGRESS', label: 'Sedang Dikerjakan' },
+    { val: 'IN PROGRESS', label: 'Dijadwalkan Ulang' },
+    { val: 'PENDING', label: 'Menunggu Sparepart' },
+    { val: 'PENDING', label: 'Tertunda' },
+  ];
+
+  const handleStatusSelect = (index: number) => {
+    setSelectedIndex(index);
+    setStatus(statusOptions[index].val);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -323,17 +337,12 @@ export function ProgressModal({
           <div className={styles.progressField}>
             <label className={styles.progressLabel}>Status Pengerjaan</label>
             <div className={styles.statusPills}>
-              {[
-                { val: 'IN PROGRESS', label: 'Sedang Dikerjakan' },
-                { val: 'SCHEDULED', label: 'Dijadwalkan Ulang' },
-                { val: 'WAITING FOR SPAREPARTS', label: 'Menunggu Sparepart' },
-                { val: 'PENDING', label: 'Tertunda' },
-              ].map((item) => (
+              {statusOptions.map((item, idx) => (
                 <button
-                  key={item.val}
+                  key={`status-${idx}`}
                   type="button"
-                  className={`${styles.statusPill} ${status === item.val ? styles.statusPillActive : ''}`}
-                  onClick={() => setStatus(item.val)}
+                  className={`${styles.statusPill} ${selectedIndex === idx ? styles.statusPillActive : ''}`}
+                  onClick={() => handleStatusSelect(idx)}
                 >
                   {item.label}
                 </button>

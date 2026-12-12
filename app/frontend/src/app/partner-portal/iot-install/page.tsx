@@ -378,11 +378,20 @@ export default function PartnerIotInstallPage() {
                     {isModelB && <div>Kondensor 2: <strong>{telemetry.temp_condenser2 ?? '-'} °C</strong></div>}
                   </div>
 
-                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '6px' }}>Kelistrikan PZEM</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '12px', fontSize: '0.82rem', background: '#1e293b', padding: '10px', borderRadius: '8px' }}>
-                    <div>Tegangan: <strong>{telemetry.voltage ?? 0} V</strong></div>
-                    <div>Arus: <strong>{telemetry.current ?? 0} A</strong></div>
-                    <div>Daya: <strong>{telemetry.power ?? 0} W</strong></div>
+                  <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '8px' }}>Kelistrikan PZEM</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '8px', marginBottom: '12px', fontSize: '0.82rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '8px', background: '#1e293b' }}>
+                      <span style={{ color: '#94a3b8' }}>Tegangan:</span>
+                      <strong style={{ color: '#f8fafc' }}>{telemetry.voltage ?? 0} V</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '8px', background: '#1e293b' }}>
+                      <span style={{ color: '#94a3b8' }}>Arus:</span>
+                      <strong style={{ color: '#f8fafc' }}>{telemetry.current ?? 0} A</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px', borderRadius: '8px', background: '#1e293b' }}>
+                      <span style={{ color: '#94a3b8' }}>Daya:</span>
+                      <strong style={{ color: '#f8fafc' }}>{telemetry.power ?? 0} W</strong>
+                    </div>
                   </div>
 
                   <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8', marginBottom: '6px' }}>Tes 4 Sensor Pintu (Buka/Tutup)</div>

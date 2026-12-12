@@ -46,9 +46,9 @@ export class MqttService implements OnModuleInit, OnModuleDestroy {
       try {
         const data = JSON.parse(payload.toString());
         
-        // Debug: Log raw payload untuk unit A26051860
-        if (data.unitId === 'A26051860') {
-          this.logger.log(`🔍 [DEBUG A26051860] Raw payload: ${payload.toString()}`);
+        // Debug: Log raw payload untuk unit tertentu
+        if (data.unitId === 'A26051860' || data.unitId === '205040709DE4') {
+          this.logger.log(`🔍 [DEBUG ${data.unitId}] Raw payload: ${payload.toString()}`);
         }
         
         const doorStatus = [
@@ -58,11 +58,42 @@ export class MqttService implements OnModuleInit, OnModuleDestroy {
           data.isDoor4Open !== undefined ? (data.isDoor4Open ? 'P4:OPEN' : 'P4:CLOSED') : null,
         ].filter(Boolean).join(' | ');
 
-        const tempCond = data.tempCondenser !== undefined && data.tempCondenser !== -127 ? `${data.tempCondenser}°C` : '—';
-        const tempEvap = data.tempEvaporator !== undefined && data.tempEvaporator !== -127 ? `${data.tempEvaporator}°C` : '—';
-        const tempCab = data.tempCabinet !== undefined && data.tempCabinet !== -127 ? `${data.tempCabinet}°C` : '—';
+        // Build temperature sensors array dynamically based on available data
+        const tempSensors: string[] = [];
+        
+        // Kabinet sensors (1-3)
+        if (data.tempCabinet !== undefined && data.tempCabinet !== -127) {
+          tempSensors.push(`Kabinet: ${data.tempCabinet}°C`);
+        }
+        if (data.tempCabinet2 !== undefined && data.tempCabinet2 !== -127) {
+          tempSensors.push(`Kabinet2: ${data.tempCabinet2}°C`);
+        }
+        if (data.tempCabinet3 !== undefined && data.tempCabinet3 !== -127) {
+          tempSensors.push(`Kabinet3: ${data.tempCabinet3}°C`);
+        }
 
-        this.logger.log(`📡 [MQTT TELEMETRY] SN: ${data.unitId} | Suhu: [Kabinet: ${tempCab} | Evap: ${tempEvap} | Cond: ${tempCond}] | Pintu: [${doorStatus}] | Volt: ${data.voltage}V`);
+        // Evaporator sensors (1-3)
+        if (data.tempEvaporator !== undefined && data.tempEvaporator !== -127) {
+          tempSensors.push(`Evap: ${data.tempEvaporator}°C`);
+        }
+        if (data.tempEvaporator2 !== undefined && data.tempEvaporator2 !== -127) {
+          tempSensors.push(`Evap2: ${data.tempEvaporator2}°C`);
+        }
+        if (data.tempEvaporator3 !== undefined && data.tempEvaporator3 !== -127) {
+          tempSensors.push(`Evap3: ${data.tempEvaporator3}°C`);
+        }
+
+        // Condenser sensors (1-2)
+        if (data.tempCondenser !== undefined && data.tempCondenser !== -127) {
+          tempSensors.push(`Cond: ${data.tempCondenser}°C`);
+        }
+        if (data.tempCondenser2 !== undefined && data.tempCondenser2 !== -127) {
+          tempSensors.push(`Cond2: ${data.tempCondenser2}°C`);
+        }
+
+        const tempStatus = tempSensors.length > 0 ? tempSensors.join(' | ') : '—';
+
+        this.logger.log(`📡 [MQTT TELEMETRY] SN: ${data.unitId} | Suhu: [${tempStatus}] | Pintu: [${doorStatus}] | Volt: ${data.voltage}V`);
 
         // Teruskan ke IoT Service untuk diproses
         this.iotService.processTelemetry(data).catch((err) => {
