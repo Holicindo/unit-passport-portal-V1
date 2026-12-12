@@ -261,7 +261,9 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
 
   const fetchData = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
+    // PERBAIKAN: Jangan set loading jika sudah ada data (keep previous value)
     else if (!data) setLoading(true);
+    
     setError(null);
     try {
       const { data: res } = await iotApi.getLatest(unitId);
@@ -283,16 +285,26 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
       }
       // ============================================================
 
-      setData(res);
-      setLastFetched(new Date());
+      // PERBAIKAN: Update data hanya jika response valid
+      if (res) {
+        setData(res);
+        setLastFetched(new Date());
+      }
+      // Jika res null/undefined, keep data lama (don't clear)
 
       // Validasi: Cek usia data dari backend
       const recDate = res?.recorded_at ? (res.recorded_at.endsWith('Z') || res.recorded_at.includes('+') ? new Date(res.recorded_at) : new Date(res.recorded_at + 'Z')) : null;
       const ageSec = recDate ? Math.floor((Date.now() - recDate.getTime()) / 1000) : null;
       const isFreshOnline = ageSec !== null && ageSec <= 120;
     } catch (err: any) {
-      if (err?.response?.status === 404 || !err?.response) {
-        setData(null);
+      // PERBAIKAN: Jangan clear data saat error, keep previous value
+      if (err?.response?.status === 404) {
+        // 404 = no data, tapi jangan langsung null-kan
+        // Keep data lama untuk sementara
+        console.warn('No telemetry data (404), keeping previous value');
+      } else if (!err?.response) {
+        // Network error, keep data
+        console.warn('Network error, keeping previous value');
       } else {
         setError('Gagal memuat data sensor.');
       }
@@ -300,7 +312,7 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
       setLoading(false);
       setRefreshing(false);
     }
-  }, [unitId, unit?.serial_number, unit?.iot_unit_id]);
+  }, [unitId, unit?.serial_number, unit?.iot_unit_id, data]);
 
   useEffect(() => {
     fetchData(false);
@@ -485,6 +497,8 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
             gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
             gap: '12px',
             alignItems: 'stretch',
+            opacity: refreshing ? 0.6 : 1,
+            transition: 'opacity 0.3s ease',
           }}>
             {/* Kolom Kiri: Kelistrikan */}
             <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -496,6 +510,9 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
                   <span style={{ fontSize: '0.58rem', fontWeight: 700, color: '#60a5fa', background: 'rgba(46,91,255,0.12)', border: '1px solid rgba(46,91,255,0.25)', borderRadius: '4px', padding: '1px 6px' }}>
                     {unit.iot_model_type === 'MODEL_B' ? '2 Kompresor' : '1 Kompresor'}
                   </span>
+                )}
+                {refreshing && (
+                  <RefreshCw size={12} color="#60a5fa" style={{ animation: 'spin 0.7s linear infinite', marginLeft: '8px' }} />
                 )}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px', flex: 1 }}>

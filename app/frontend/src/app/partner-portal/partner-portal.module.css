@@ -1,27 +1,36 @@
 /* ── Partner Portal — Crypto Wallet Mobile Theme (Clean Light Grey with Dark Island Cards) ── */
 .pageWrapper {
   min-height: 100vh;
+  min-height: 100dvh; /* Dynamic viewport height for mobile */
   background-color: #f1f3f7;
   background-image: 
     radial-gradient(circle at 50% 0%, rgba(220, 230, 245, 0.8) 0%, transparent 50%),
     radial-gradient(circle at 100% 100%, rgba(210, 225, 250, 0.5) 0%, transparent 60%);
   color: #0f172a;
   font-family: var(--font-body);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
 }
 
 /* Header */
 .header {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
   padding: 14px 18px 12px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   position: sticky;
   top: 0;
   z-index: 100;
-  gap: 8px;
+  gap: 12px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  flex-shrink: 0;
+  width: 100%;
 }
 
 /* Top row: brand icon+text + logout button */
@@ -29,14 +38,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  width: 100%;
 }
 
 /* Badge row: sits below the main row on mobile */
 .headerBadgeRow {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -2px;
+  display: none;
 }
 
 .brandRow {
@@ -64,6 +72,37 @@
   justify-content: center;
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Shimmer/Light Sweep Effect */
+.brandIcon::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(255, 255, 255, 0.2) 50%,
+    rgba(255, 255, 255, 0.05) 75%,
+    transparent 100%
+  );
+  animation: shimmerSweep 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-100%) translateY(-100%);
+  }
+  100% {
+    transform: translateX(100%) translateY(100%);
+  }
 }
 
 .brandLabel {
@@ -247,24 +286,14 @@
   flex-shrink: 0;
 }
 
-/* Desktop: put badge inline in header top row */
+/* Desktop: header already inline */
 @media (min-width: 640px) {
   .header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
     padding: 14px 24px;
-    gap: 0;
   }
 
   .headerMain {
-    flex: 1;
     gap: 16px;
-  }
-
-  .headerBadgeRow {
-    margin-left: auto;
-    margin-right: 16px;
   }
 }
 
@@ -272,10 +301,13 @@
 .container {
   max-width: 640px;
   margin: 0 auto;
-  padding: 24px 20px 48px;
+  padding: 24px 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 28px;
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 /* Quick Stats Section — Sleek Capsule Island Widgets */
@@ -284,13 +316,15 @@
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin-bottom: -4px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .statCard {
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 18px;
-  padding: 12px 14px;
+  padding: 12px 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -298,6 +332,8 @@
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  box-sizing: border-box;
+  min-width: 0;
 }
 
 .statCard:hover {
@@ -379,11 +415,13 @@
 }
 
 .statLabel {
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   color: #64748b;
   margin-top: 2px;
   font-weight: 600;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Section Label */
@@ -1272,16 +1310,23 @@
 /* Responsive */
 @media (max-width: 768px) {
   .container {
-    padding: 20px 16px 80px;
+    padding: 20px 16px 20px;
     gap: 20px;
   }
 
   .header {
-    padding: 14px 16px;
+    padding: 12px 14px 10px;
+    gap: 6px;
+  }
+
+  .brandIcon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
   }
 
   .brandLabel {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   .brandSub {
@@ -1290,6 +1335,7 @@
 
   .profileChip {
     max-width: 140px;
+    padding: 4px 8px 4px 4px;
   }
 
   .profileAvatar {
@@ -1299,7 +1345,7 @@
   }
 
   .profileName {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
   }
 
   .profileRole {
@@ -1307,8 +1353,8 @@
   }
 
   .levelBadge {
-    font-size: 0.5rem;
-    padding: 2px 6px;
+    font-size: 0.55rem;
+    padding: 2px 7px;
   }
 
   .scanBtn {
@@ -1331,57 +1377,38 @@
   }
 }
 
+/* Footer Sticky Bottom */
+.footer {
+  text-align: center;
+  padding: 20px 16px;
+  font-size: 0.78rem;
+  color: #64748b;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  margin-top: auto;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Mobile optimizations (480px and below) ── */
 @media (max-width: 480px) {
   .container {
-    padding: 16px 12px 80px;
+    padding: 16px 12px 16px;
     gap: 16px;
   }
 
-  .scanBtn {
-    min-height: 72px;
-    font-size: 0.95rem;
-  }
-
-  .scanBtnSub {
-    font-size: 0.72rem;
-  }
-
-  .sectionLabel {
-    font-size: 0.68rem;
-  }
-
-  .ticketCard {
-    padding: 12px;
-    gap: 8px;
-  }
-
-  .callIdBadge,
-  .pendingBadge {
-    font-size: 0.65rem;
-    padding: 2px 6px;
-  }
-
-  .unitModel {
-    font-size: 0.85rem;
-  }
-
-  .unitSn {
-    font-size: 0.7rem;
-  }
-
-  .issueText {
-    font-size: 0.78rem;
-  }
-
-  .openBtn {
-    font-size: 0.75rem;
-  }
-}
-
-/* ── Additional mobile optimizations ── */
-@media (max-width: 480px) {
   .header {
-    padding: 12px 14px;
+    padding: 10px 12px 8px;
+    gap: 6px;
+  }
+
+  .brandIcon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
   }
 
   .brandLabel {
@@ -1393,26 +1420,51 @@
   }
 
   .profileChip {
-    max-width: 125px;
+    max-width: 115px;
+    padding: 3px 7px 3px 3px;
+    gap: 6px;
   }
 
   .profileAvatar {
-    width: 24px;
-    height: 24px;
-    font-size: 0.75rem;
-  }
-
-  .profileName {
+    width: 22px;
+    height: 22px;
     font-size: 0.7rem;
   }
 
+  .profileName {
+    font-size: 0.68rem;
+  }
+
   .profileRole {
-    font-size: 0.55rem;
+    font-size: 0.52rem;
   }
 
   .levelBadge {
-    font-size: 0.45rem;
-    padding: 1px 5px;
+    font-size: 0.5rem;
+    padding: 2px 6px;
+  }
+
+  .statsSection {
+    gap: 8px;
+  }
+
+  .statCard {
+    padding: 10px 8px;
+    gap: 4px;
+  }
+
+  .statIcon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .statValue {
+    font-size: 1.1rem;
+  }
+
+  .statLabel {
+    font-size: 0.6rem;
+    margin-top: 1px;
   }
 
   .scanBtn {
@@ -1424,6 +1476,10 @@
 
   .scanBtnSub {
     font-size: 0.7rem;
+  }
+
+  .sectionLabel {
+    font-size: 0.68rem;
   }
 
   /* Prevent iOS zoom */
@@ -1442,14 +1498,18 @@
     gap: 8px;
   }
 
-  .unitModel {
-    font-size: 0.88rem;
-  }
-
   .callIdBadge,
   .pendingBadge {
     font-size: 0.62rem;
     padding: 2px 7px;
+  }
+
+  .unitModel {
+    font-size: 0.88rem;
+  }
+
+  .unitSn {
+    font-size: 0.7rem;
   }
 
   .issueText {
@@ -1465,8 +1525,44 @@
     font-size: 0.85rem;
   }
 
-  .sectionLabel {
+  .footer {
     font-size: 0.68rem;
+    padding: 14px 10px;
+    line-height: 1.4;
+  }
+}
+
+/* ── Extra small mobile (iPhone 16 Pro Max and similar) ── */
+@media (max-width: 450px) {
+  /* Reserved for future use */
+}
+
+/* ── Very compact layout for narrow screens ── */
+@media (max-width: 380px) {
+  .statsSection {
+    gap: 6px;
+  }
+
+  .statCard {
+    padding: 8px 6px;
+  }
+
+  .statIcon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .statValue {
+    font-size: 1rem;
+  }
+
+  .statLabel {
+    font-size: 0.58rem;
+  }
+
+  .footer {
+    font-size: 0.65rem;
+    padding: 12px 8px;
   }
 }
 

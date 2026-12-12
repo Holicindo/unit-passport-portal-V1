@@ -30,6 +30,11 @@ export class UpdateServiceLogDto {
   @ApiProperty({ required: false })
   @IsDateString()
   @IsOptional()
+  scheduled_date?: string;
+
+  @ApiProperty({ required: false })
+  @IsDateString()
+  @IsOptional()
   completed_at?: string;
 
   @ApiProperty({ required: false })

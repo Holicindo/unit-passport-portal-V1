@@ -16,6 +16,19 @@ import {
 
 const QrScannerModal = dynamic(() => import('@/components/layout/QrScannerModal'), { ssr: false });
 
+function HolicIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 140 120" fill="none" stroke="#ffffff" strokeWidth="7"
+      strokeLinecap="square" strokeLinejoin="miter" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="60,5 10,95 20,110 60,110" />
+      <line x1="70" y1="15" x2="70" y2="110" />
+      <polyline points="70,15 110,90 100,110 70,110" />
+      <polyline points="80,110 80,55 125,45" />
+      <polyline points="90,110 90,85 135,75" />
+    </svg>
+  );
+}
+
 export default function PartnerPortalPage() {
   const router = useRouter();
   const [user, setUser] = useState<any>(null);
@@ -27,6 +40,12 @@ export default function PartnerPortalPage() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [showScanner, setShowScanner] = useState(false);
+  const [showHolicLogo, setShowHolicLogo] = useState(false);
+
+  useEffect(() => {
+    const logoTimer = setInterval(() => setShowHolicLogo(prev => !prev), 3800);
+    return () => clearInterval(logoTimer);
+  }, []);
 
   // Note Modal
   const [noteModalOpen, setNoteModalOpen] = useState(false);
@@ -310,34 +329,65 @@ export default function PartnerPortalPage() {
         {/* Top row: brand + logout */}
         <div className={styles.headerMain}>
           <div className={styles.brandRow}>
-            <div className={styles.brandIcon}>
-              <Wrench size={20} color="#ffffff" />
+            <div className={styles.brandIcon} style={{ 
+              position: 'relative', 
+              overflow: 'hidden',
+              perspective: '500px'
+            }}>
+              <div style={{
+                position: 'absolute', 
+                inset: 0, 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                transition: 'transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.8s ease',
+                transform: showHolicLogo ? 'rotateY(90deg)' : 'rotateY(0deg)',
+                opacity: showHolicLogo ? 0 : 1,
+                backfaceVisibility: 'hidden',
+                transformStyle: 'preserve-3d',
+              }}>
+                <Wrench size={20} color="#ffffff" />
+              </div>
+              <div style={{
+                position: 'absolute', 
+                inset: 0, 
+                display: 'flex', 
+                alignItems: 'center', 
+                justifyContent: 'center',
+                transition: 'transform 0.8s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.8s ease',
+                transform: showHolicLogo ? 'rotateY(0deg)' : 'rotateY(-90deg)',
+                opacity: showHolicLogo ? 1 : 0,
+                backfaceVisibility: 'hidden',
+                transformStyle: 'preserve-3d',
+              }}>
+                <HolicIcon />
+              </div>
             </div>
             <div className={styles.brandText}>
-              <div className={styles.brandLabel}>Holicindo Service Portal</div>
+              <div className={styles.brandLabel}>Holic Service Portal</div>
+              <button
+                onClick={() => router.push('/partner-portal/iot-install')}
+                style={{
+                  background: 'rgba(37, 99, 235, 0.12)',
+                  border: '1px solid rgba(37, 99, 235, 0.35)',
+                  color: '#2563eb',
+                  borderRadius: '999px',
+                  padding: '4px 10px',
+                  fontSize: '0.7rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  marginTop: '4px',
+                  alignSelf: 'flex-start',
+                }}
+              >
+                <Wifi size={12} />
+                <span>Instalasi IoT</span>
+              </button>
             </div>
           </div>
-
-          <button
-            onClick={() => router.push('/partner-portal/iot-install')}
-            style={{
-              background: 'rgba(37, 99, 235, 0.2)',
-              border: '1px solid rgba(96, 165, 250, 0.4)',
-              color: '#60a5fa',
-              borderRadius: '10px',
-              padding: '8px 12px',
-              fontSize: '0.8rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              marginRight: '8px',
-            }}
-          >
-            <Wifi size={15} />
-            <span>Instalasi IoT</span>
-          </button>
 
           <div className={styles.profileDropdownContainer}>
             <button className={styles.profileChip} onClick={() => setDropdownOpen(!dropdownOpen)}>
@@ -353,6 +403,9 @@ export default function PartnerPortalPage() {
                 <div className={styles.dropdownHeader}>
                   <div className={styles.dropdownFullName}>{user.name || 'Teknisi'}</div>
                   <div className={styles.dropdownFullRole}>Teknisi Mitra Resmi Holicindo</div>
+                  <div style={{ marginTop: '6px' }}>
+                    <span className={styles.levelBadge}>LEVEL 3: TEKNISI MITRA RESMI</span>
+                  </div>
                 </div>
                 <button className={styles.dropdownItem} onClick={handleLogout} aria-label="Logout">
                   <LogOut size={15} />
@@ -361,11 +414,6 @@ export default function PartnerPortalPage() {
               </div>
             )}
           </div>
-        </div>
-
-        {/* Badge row */}
-        <div className={styles.headerBadgeRow}>
-          <span className={styles.levelBadge}>LEVEL 3: TEKNISI MITRA RESMI</span>
         </div>
       </header>
 
@@ -529,6 +577,10 @@ export default function PartnerPortalPage() {
         }}
       />
 
+      {/* Footer */}
+      <footer className={styles.footer}>
+        Copyright ©2026 PT. Holicindo Dasa Anugerah | All Rights Reserved.
+      </footer>
     </div>
   );
 }
