@@ -45,6 +45,11 @@ export class CreateCalibrationDto {
   @Min(-500) @Max(500)
   power_offset?: number;     // Daya (W)
 
+  @IsOptional()
+  @IsNumber()
+  @Min(0.5) @Max(2.0)
+  power_multiplier?: number; // Pengali koreksi daya (default: 1.0)
+
   // Nilai referensi listrik
   @IsOptional() @IsNumber() reference_voltage?: number;
   @IsOptional() @IsNumber() reference_current?: number;
@@ -68,6 +73,7 @@ export class UpdateCalibrationDto {
   @IsOptional() @IsNumber() @Min(-100) @Max(100) voltage_offset?: number;
   @IsOptional() @IsNumber() @Min(-20) @Max(20) current_offset?: number;
   @IsOptional() @IsNumber() @Min(-500) @Max(500) power_offset?: number;
+  @IsOptional() @IsNumber() @Min(0.5) @Max(2.0) power_multiplier?: number;
   @IsOptional() @IsNumber() reference_voltage?: number;
   @IsOptional() @IsNumber() reference_current?: number;
   @IsOptional() @IsNumber() reference_power?: number;

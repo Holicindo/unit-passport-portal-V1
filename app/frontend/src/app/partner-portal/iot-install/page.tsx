@@ -43,7 +43,7 @@ export default function PartnerIotInstallPage() {
   });
   const [avoAmpere, setAvoAmpere] = useState<string>('');
   const [voltageOffset, setVoltageOffset] = useState<string>('0');
-  const [slopeWatt, setSlopeWatt] = useState<string>('1');
+  const [powerMultiplier, setPowerMultiplier] = useState<string>('1');
   const [compressorVerified, setCompressorVerified] = useState<'ON' | 'OFF' | ''>('');
   const [clockAccurate, setClockAccurate] = useState<boolean>(false);
 
@@ -161,7 +161,7 @@ export default function PartnerIotInstallPage() {
         evaporator_offset: tempOffsets.evap1,
         condenser_offset: tempOffsets.cond1,
         voltage_offset: parseFloat(voltageOffset || '0'),
-        slope_watt: parseFloat(slopeWatt || '1'),
+        power_multiplier: parseFloat(powerMultiplier || '1'),
         current_offset: ampereDiff ?? 0,
       });
 
@@ -496,8 +496,8 @@ export default function PartnerIotInstallPage() {
                     <input type="number" step="0.1" value={voltageOffset} onChange={(e) => setVoltageOffset(e.target.value)} style={inputStyle} />
                   </div>
                   <div>
-                    <label style={{ fontSize: '0.72rem', color: '#cbd5e1', display: 'block', marginBottom: '4px' }}>Slope Watt</label>
-                    <input type="number" step="0.01" value={slopeWatt} onChange={(e) => setSlopeWatt(e.target.value)} style={inputStyle} />
+                    <label style={{ fontSize: '0.72rem', color: '#cbd5e1', display: 'block', marginBottom: '4px' }}>Faktor Koreksi Daya</label>
+                    <input type="number" step="0.01" value={powerMultiplier} onChange={(e) => setPowerMultiplier(e.target.value)} style={inputStyle} placeholder="1.0" />
                   </div>
                 </div>
               </div>

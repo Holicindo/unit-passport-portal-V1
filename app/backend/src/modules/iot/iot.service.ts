@@ -728,15 +728,25 @@ export class IotService {
   private async getCalibrationOffsets(unitId: string) {
     const rows = await this.unitRepo.query(
       `SELECT cabinet_offset, evaporator_offset, condenser_offset,
-              voltage_offset, current_offset, power_offset
+              voltage_offset, current_offset, power_offset, power_multiplier
        FROM iot_calibration WHERE unit_id = $1 ORDER BY calibrated_at DESC LIMIT 1`,
       [unitId],
     );
-    const zero = { cabinet_offset: 0, evaporator_offset: 0, condenser_offset: 0, voltage_offset: 0, current_offset: 0, power_offset: 0, is_calibrated: false };
+    const zero = { cabinet_offset: 0, evaporator_offset: 0, condenser_offset: 0, voltage_offset: 0, current_offset: 0, power_offset: 0, power_multiplier: 1.0, is_calibrated: false };
     if (!rows || rows.length === 0) return zero;
     const r = rows[0];
     const hasAny = ['cabinet_offset','evaporator_offset','condenser_offset','voltage_offset','current_offset','power_offset'].some(k => r[k] !== null && Number(r[k]) !== 0);
-    return { cabinet_offset: Number(r.cabinet_offset ?? 0), evaporator_offset: Number(r.evaporator_offset ?? 0), condenser_offset: Number(r.condenser_offset ?? 0), voltage_offset: Number(r.voltage_offset ?? 0), current_offset: Number(r.current_offset ?? 0), power_offset: Number(r.power_offset ?? 0), is_calibrated: hasAny };
+    const hasMultiplier = r.power_multiplier !== null && Number(r.power_multiplier) !== 1.0;
+    return { 
+      cabinet_offset: Number(r.cabinet_offset ?? 0), 
+      evaporator_offset: Number(r.evaporator_offset ?? 0), 
+      condenser_offset: Number(r.condenser_offset ?? 0), 
+      voltage_offset: Number(r.voltage_offset ?? 0), 
+      current_offset: Number(r.current_offset ?? 0), 
+      power_offset: Number(r.power_offset ?? 0),
+      power_multiplier: Number(r.power_multiplier ?? 1.0),
+      is_calibrated: hasAny || hasMultiplier 
+    };
   }
 
   private applyOffset(raw: number | string | null | undefined, offset: number): number | null {
@@ -745,6 +755,16 @@ export class IotService {
     if (isNaN(num)) return null;
     return parseFloat((num + Number(offset || 0)).toFixed(2));
   }
+
+  private applyMultiplier(raw: number | string | null | undefined, multiplier: number, offset: number = 0): number | null {
+    if (raw === null || raw === undefined || raw === '' || Number(raw) === -127) return null;
+    const num = Number(raw);
+    if (isNaN(num)) return null;
+    // Formula: (raw × multiplier) + offset
+    const result = (num * Number(multiplier || 1.0)) + Number(offset || 0);
+    return parseFloat(result.toFixed(2));
+  }
+
   private applyCalibration(data: any, off: any): any {
     if (!data) return data;
     return {
@@ -760,9 +780,17 @@ export class IotService {
       temp_condenser2:  data.temp_condenser2 ?? null,
       voltage:         this.applyOffset(data.voltage,         off.voltage_offset),
       current:         this.applyOffset(data.current,         off.current_offset),
-      power:           this.applyOffset(data.power,           off.power_offset),
+      power:           this.applyMultiplier(data.power, off.power_multiplier, off.power_offset),
       _calibration_applied: off.is_calibrated,
-      _offsets: off.is_calibrated ? { cabinet: off.cabinet_offset, evaporator: off.evaporator_offset, condenser: off.condenser_offset, voltage: off.voltage_offset, current: off.current_offset, power: off.power_offset } : undefined,
+      _offsets: off.is_calibrated ? { 
+        cabinet: off.cabinet_offset, 
+        evaporator: off.evaporator_offset, 
+        condenser: off.condenser_offset, 
+        voltage: off.voltage_offset, 
+        current: off.current_offset, 
+        power: off.power_offset,
+        power_multiplier: off.power_multiplier 
+      } : undefined,
     };
   }
   // ---------------------------------------------------------------------------
@@ -1015,6 +1043,22 @@ export class IotService {
       updates.push(`condenser_offset = $${paramIndex++}`);
       values.push(dto.condenser_offset);
     }
+    if (dto.voltage_offset !== undefined) {
+      updates.push(`voltage_offset = $${paramIndex++}`);
+      values.push(dto.voltage_offset);
+    }
+    if (dto.current_offset !== undefined) {
+      updates.push(`current_offset = $${paramIndex++}`);
+      values.push(dto.current_offset);
+    }
+    if (dto.power_offset !== undefined) {
+      updates.push(`power_offset = $${paramIndex++}`);
+      values.push(dto.power_offset);
+    }
+    if (dto.power_multiplier !== undefined) {
+      updates.push(`power_multiplier = $${paramIndex++}`);
+      values.push(dto.power_multiplier);
+    }
     if (dto.calibrated_by !== undefined) {
       updates.push(`calibrated_by = $${paramIndex++}`);
       values.push(dto.calibrated_by);
@@ -1034,6 +1078,18 @@ export class IotService {
     if (dto.reference_condenser !== undefined) {
       updates.push(`reference_condenser = $${paramIndex++}`);
       values.push(dto.reference_condenser);
+    }
+    if (dto.reference_voltage !== undefined) {
+      updates.push(`reference_voltage = $${paramIndex++}`);
+      values.push(dto.reference_voltage);
+    }
+    if (dto.reference_current !== undefined) {
+      updates.push(`reference_current = $${paramIndex++}`);
+      values.push(dto.reference_current);
+    }
+    if (dto.reference_power !== undefined) {
+      updates.push(`reference_power = $${paramIndex++}`);
+      values.push(dto.reference_power);
     }
 
     if (updates.length === 0) {
