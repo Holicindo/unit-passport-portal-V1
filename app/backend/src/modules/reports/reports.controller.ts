@@ -31,7 +31,7 @@ export class ReportsController {
   constructor(
     private readonly reportsService: ReportsService,
     private readonly storageService: StorageService,
-  ) {}
+  ) { }
 
   @Post('upload-photos')
   @Roles(UserRole.ADMIN, UserRole.PARTNER)

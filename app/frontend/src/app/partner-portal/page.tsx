@@ -216,15 +216,23 @@ export default function PartnerPortalPage() {
   }) => {
     if (!ticketToProgress) return;
     setProgressLoading(true);
+    
+    // DEBUG: Log payload yang akan dikirim
+    const payload = {
+      status: data.status,
+      action_taken: data.actionTaken,
+      scheduled_date: data.scheduledDate || undefined,
+    };
+    console.log('=== UPDATE PROGRESS DEBUG ===');
+    console.log('Ticket ID:', ticketToProgress.id);
+    console.log('Payload:', payload);
+    console.log('Raw scheduledDate:', data.scheduledDate);
+    console.log('============================');
+    
     try {
       // Only update the main ticket — no sub-row creation
       if (!ticketToProgress.id.startsWith('MOCK-')) {
-        await serviceLogApi.update(ticketToProgress.id, {
-          status: data.status,
-          action_taken: data.actionTaken,
-          // PERBAIKAN: Kirim string ISO date, bukan Date object
-          scheduled_date: data.scheduledDate || undefined,
-        });
+        await serviceLogApi.update(ticketToProgress.id, payload);
       }
 
       // Update state locally
@@ -243,8 +251,12 @@ export default function PartnerPortalPage() {
 
       setProgressModalOpen(false);
       setTicketToProgress(null);
-    } catch (err) {
-      console.error('Failed to update progress:', err);
+    } catch (err: any) {
+      console.error('=== UPDATE PROGRESS ERROR ===');
+      console.error('Full error:', err);
+      console.error('Response:', err?.response);
+      console.error('Response data:', err?.response?.data);
+      console.error('============================');
       alert('Gagal memperbarui progres servis. Silakan coba kembali.');
     } finally {
       setProgressLoading(false);
