@@ -222,7 +222,8 @@ export default function PartnerPortalPage() {
         await serviceLogApi.update(ticketToProgress.id, {
           status: data.status,
           action_taken: data.actionTaken,
-          scheduled_date: data.scheduledDate ? new Date(data.scheduledDate) : undefined,
+          // PERBAIKAN: Kirim string ISO date, bukan Date object
+          scheduled_date: data.scheduledDate || undefined,
         });
       }
 
