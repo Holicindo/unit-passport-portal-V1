@@ -1870,37 +1870,6 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                 <Settings2 size={12} />
                 Atur Suhu
               </button>
-              {/* Button: Atur Kalibrasi */}
-              <button
-                onClick={() => setShowCalibrationModal(true)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  padding: '6px 14px',
-                  borderRadius: '8px',
-                  border: '1px solid rgba(96, 165, 250, 0.4)',
-                  background: 'rgba(37, 99, 235, 0.15)',
-                  color: '#60a5fa',
-                  fontSize: '0.72rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                  boxShadow: '-2px -2px 6px rgba(255,255,255,0.04), 2px 2px 6px rgba(0,0,0,0.4)',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(37, 99, 235, 0.3)';
-                  e.currentTarget.style.borderColor = '#60a5fa';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(37, 99, 235, 0.15)';
-                  e.currentTarget.style.borderColor = 'rgba(96, 165, 250, 0.4)';
-                }}
-              >
-                <Settings2 size={12} />
-                Atur Kalibrasi
-              </button>
-              
             </>
           )}
 
@@ -2545,16 +2514,26 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
               <button onClick={() => setShowSettings(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}><X size={18} color="#64748b" /></button>
             </div>
 
-            <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '65vh', overflowY: 'auto' }}>
               <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
                 Atur nilai batas minimum dan maksimum suhu. Nilai ini akan digunakan untuk indikator peringatan pada dashboard monitoring real-time.
               </p>
 
-              {[
-                { key: 'cabinet', label: 'Suhu Kabinet (°C)', color: '#10b981' },
-                { key: 'evaporator', label: 'Suhu Evaporator (°C)', color: '#2E5BFF' },
-                { key: 'condenser', label: 'Suhu Kondensor (°C)', color: '#ef4444' },
-              ].map(({ key, label, color }) => (
+              {(() => {
+                const isModelA = unit?.iot_model_type === 'MODEL_A';
+                const isModelB = unit?.iot_model_type === 'MODEL_B';
+                const items = [
+                  { key: 'cabinet', label: (isModelA || isModelB) ? 'Suhu Kabinet 1 (°C)' : 'Suhu Kabinet (°C)', color: '#10b981' },
+                  ...(isModelA || isModelB ? [{ key: 'cabinet2', label: 'Suhu Kabinet 2 (°C)', color: '#34d399' }] : []),
+                  ...(isModelB ? [{ key: 'cabinet3', label: 'Suhu Kabinet 3 (°C)', color: '#6ee7b7' }] : []),
+                  { key: 'evaporator', label: (isModelA || isModelB) ? 'Suhu Evaporator 1 (°C)' : 'Suhu Evaporator (°C)', color: '#2E5BFF' },
+                  ...(isModelA || isModelB ? [{ key: 'evaporator2', label: 'Suhu Evaporator 2 (°C)', color: '#60a5fa' }] : []),
+                  ...(isModelB ? [{ key: 'evaporator3', label: 'Suhu Evaporator 3 (°C)', color: '#93c5fd' }] : []),
+                  { key: 'condenser', label: isModelB ? 'Suhu Kondensor 1 (°C)' : 'Suhu Kondensor (°C)', color: '#ef4444' },
+                  ...(isModelB ? [{ key: 'condenser2', label: 'Suhu Kondensor 2 (°C)', color: '#f87171' }] : []),
+                ];
+                return items;
+              })().map(({ key, label, color }) => (
                 <div key={key} style={{ background: 'rgba(0,0,0,0.02)', padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(0,0,0,0.05)' }}>
                   <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-deep-navy)', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: color }} />
