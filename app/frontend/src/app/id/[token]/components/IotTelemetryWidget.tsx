@@ -698,6 +698,51 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
             </div>
           </div>
 
+          {/* Status & Riwayat Instalasi IoT */}
+          {unit?.specs?.iot_installation && (() => {
+            const inst = unit.specs.iot_installation;
+            const instDate = inst.installed_at
+              ? new Date(inst.installed_at).toLocaleString('id-ID', {
+                  timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+                })
+              : '—';
+            return (
+              <div style={{
+                background: 'rgba(13, 35, 70, 0.65)',
+                border: '1px solid rgba(96, 165, 250, 0.2)',
+                borderRadius: '12px',
+                padding: '12px 14px',
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '6px' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#60a5fa', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                    Riwayat Instalasi IoT
+                  </span>
+                  <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600 }}>
+                    {instDate} WIB · Teknisi: <strong style={{ color: '#f1f5f9' }}>{inst.technician_name || '—'}</strong>
+                  </span>
+                </div>
+                {inst.summary && (
+                  <p style={{ margin: '0 0 8px', fontSize: '0.76rem', color: '#cbd5e1', lineHeight: 1.5 }}>
+                    {inst.summary}
+                  </p>
+                )}
+                {Array.isArray(inst.photos) && inst.photos.length > 0 && (
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {inst.photos.map((url: string, idx: number) => (
+                      <a key={idx} href={url} target="_blank" rel="noreferrer">
+                        <img
+                          src={url}
+                          alt={`Foto Instalasi ${idx + 1}`}
+                          style={{ width: '64px', height: '64px', objectFit: 'cover', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.15)' }}
+                        />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
           {/* Timestamp */}
           <div style={{ textAlign: 'right', fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600, marginTop: 'auto', paddingTop: '4px' }}>
             Data dari: {getCorrectedDate(data.recorded_at)!.toLocaleString('id-ID', {
