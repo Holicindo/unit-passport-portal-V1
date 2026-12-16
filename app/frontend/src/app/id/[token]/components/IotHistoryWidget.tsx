@@ -59,8 +59,13 @@ export function calculateComponentCurrents(totalA: number | null | undefined): C
 interface HistoryPoint {
   recorded_at: string;
   temp_cabinet: number | null;
+  temp_cabinet2?: number | null;
+  temp_cabinet3?: number | null;
   temp_evaporator: number | null;
+  temp_evaporator2?: number | null;
+  temp_evaporator3?: number | null;
   temp_condenser: number | null;
+  temp_condenser2?: number | null;
   voltage?: number | null;
   current?: number | null;
   power?: number | null;
@@ -180,7 +185,7 @@ function computeElectricalSummary(data: HistoryPoint[]): ElectricalSummary {
 }
 
 // ─── SVG Line Chart (Industrial Style) ──────────────────────────────────────────
-function SensorLineChart({ data }: { data: HistoryPoint[] }) {
+function SensorLineChart({ data, iotModelType }: { data: HistoryPoint[]; iotModelType?: string }) {
   const [hoveredPoint, setHoveredPoint] = useState<{
     x: number;
     y: number;
@@ -196,8 +201,18 @@ function SensorLineChart({ data }: { data: HistoryPoint[] }) {
   const chartW = W - PAD_LEFT - PAD_RIGHT;
   const chartH = H - PAD_TOP - PAD_BOTTOM;
 
-  const allTemps = data.flatMap(d => [d.temp_cabinet, d.temp_evaporator, d.temp_condenser])
-    .filter(v => v !== null && v !== -127 && v !== 85) as number[];
+  const isModelA = iotModelType === 'MODEL_A';
+  const isModelB = iotModelType === 'MODEL_B';
+  const allTemps = data.flatMap(d => [
+    d.temp_cabinet,
+    ...(isModelA || isModelB ? [d.temp_cabinet2] : []),
+    ...(isModelB ? [d.temp_cabinet3] : []),
+    d.temp_evaporator,
+    ...(isModelA || isModelB ? [d.temp_evaporator2] : []),
+    ...(isModelB ? [d.temp_evaporator3] : []),
+    d.temp_condenser,
+    ...(isModelB ? [d.temp_condenser2] : []),
+  ]).filter(v => v !== null && v !== undefined && v !== -127 && v !== 85) as number[];
   if (allTemps.length === 0) return null;
 
   const rawMin = Math.floor(Math.min(...allTemps));
@@ -416,12 +431,22 @@ function SensorLineChart({ data }: { data: HistoryPoint[] }) {
         })}
         {/* Lines Data - Sharp straight lines */}
         <path d={buildPath('temp_cabinet')} fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinejoin="miter" />
+        {(isModelA || isModelB) && <path d={buildPath('temp_cabinet2')} fill="none" stroke="#34d399" strokeWidth="2" strokeDasharray="4 2" strokeLinejoin="miter" />}
+        {isModelB && <path d={buildPath('temp_cabinet3')} fill="none" stroke="#6ee7b7" strokeWidth="2" strokeDasharray="2 2" strokeLinejoin="miter" />}
         <path d={buildPath('temp_evaporator')} fill="none" stroke="#2E5BFF" strokeWidth="2.5" strokeLinejoin="miter" />
+        {(isModelA || isModelB) && <path d={buildPath('temp_evaporator2')} fill="none" stroke="#60a5fa" strokeWidth="2" strokeDasharray="4 2" strokeLinejoin="miter" />}
+        {isModelB && <path d={buildPath('temp_evaporator3')} fill="none" stroke="#93c5fd" strokeWidth="2" strokeDasharray="2 2" strokeLinejoin="miter" />}
         <path d={buildPath('temp_condenser')} fill="none" stroke="#ef4444" strokeWidth="2.5" strokeLinejoin="miter" />
+        {isModelB && <path d={buildPath('temp_condenser2')} fill="none" stroke="#f87171" strokeWidth="2" strokeDasharray="4 2" strokeLinejoin="miter" />}
         {/* Dot markers on each data point */}
         {buildDots('temp_cabinet', '#10b981')}
+        {(isModelA || isModelB) && buildDots('temp_cabinet2', '#34d399')}
+        {isModelB && buildDots('temp_cabinet3', '#6ee7b7')}
         {buildDots('temp_evaporator', '#2E5BFF')}
+        {(isModelA || isModelB) && buildDots('temp_evaporator2', '#60a5fa')}
+        {isModelB && buildDots('temp_evaporator3', '#93c5fd')}
         {buildDots('temp_condenser', '#ef4444')}
+        {isModelB && buildDots('temp_condenser2', '#f87171')}
 
         {/* Hover Tooltip on Dot Cursor */}
         {hoveredPoint && (() => {
@@ -2016,7 +2041,7 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
           {view === 'chart' && (
             <div style={{ width: '100%', paddingBottom: '10px' }}>
               {data.length >= 1 ? (
-                <SensorLineChart data={data} />
+                <SensorLineChart data={data} iotModelType={unit?.iot_model_type} />
               ) : (
                 <div style={{
                   textAlign: 'center', padding: '48px 32px', color: '#94a3b8',
@@ -2039,7 +2064,16 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
                   <thead style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                     <tr style={{ background: 'rgba(8, 18, 50, 0.95)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                      {['No', 'Waktu (WIB)', 'Kabinet (°C)', 'Evaporator (°C)', 'Kondensor (°C)'].map(h => (
+                      {[
+                        'No',
+                        'Waktu (WIB)',
+                        ...(unit?.iot_model_type === 'MODEL_B'
+                          ? ['Kab 1 (°C)', 'Kab 2 (°C)', 'Kab 3 (°C)', 'Evap 1 (°C)', 'Evap 2 (°C)', 'Evap 3 (°C)', 'Kond 1 (°C)', 'Kond 2 (°C)']
+                          : unit?.iot_model_type === 'MODEL_A'
+                            ? ['Kab 1 (°C)', 'Kab 2 (°C)', 'Evap 1 (°C)', 'Evap 2 (°C)', 'Kond 1 (°C)']
+                            : ['Kabinet (°C)', 'Evaporator (°C)', 'Kondensor (°C)']
+                        ),
+                      ].map(h => (
                         <th key={h} style={{ padding: '12px 14px', textAlign: h === 'No' ? 'center' : 'left', fontWeight: 800, color: '#94a3b8', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>
                           {h}
                         </th>
@@ -2048,13 +2082,12 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                   </thead>
                   <tbody>
                     {visibleRows.filter(row => row && row.recorded_at).map((row, i) => {
-                      // Safe number conversion for temperature values
-                      const cabinet = row.temp_cabinet !== null && row.temp_cabinet !== undefined ? Number(row.temp_cabinet) : null;
+                      const fmt = (v: any) => (v !== null && v !== undefined && !isNaN(Number(v)) ? Number(v).toFixed(1) : '—');
+                      const isModelA = unit?.iot_model_type === 'MODEL_A';
+                      const isModelB = unit?.iot_model_type === 'MODEL_B';
                       const evaporator = row.temp_evaporator !== null && row.temp_evaporator !== undefined ? Number(row.temp_evaporator) : null;
-                      const condenser = row.temp_condenser !== null && row.temp_condenser !== undefined ? Number(row.temp_condenser) : null;
-                      
                       const isDefrost = evaporator !== null && evaporator > 0;
-                      
+
                       return (
                         <tr key={i} style={{
                           borderBottom: '1px solid rgba(255,255,255,0.04)',
@@ -2066,13 +2099,17 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                           <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 600, color: '#94a3b8', whiteSpace: 'nowrap' }}>
                             {formatTime(row.recorded_at)}
                           </td>
-                          <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#10b981' }}>
-                            {cabinet !== null && !isNaN(cabinet) ? cabinet.toFixed(1) : '—'}
-                          </td>
+                          <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#10b981' }}>{fmt(row.temp_cabinet)}</td>
+                          {(isModelA || isModelB) && (
+                            <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#34d399' }}>{fmt(row.temp_cabinet2)}</td>
+                          )}
+                          {isModelB && (
+                            <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#6ee7b7' }}>{fmt(row.temp_cabinet3)}</td>
+                          )}
                           <td style={{ padding: '8px 14px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <span style={{ fontFamily: 'monospace', fontWeight: 700, color: isDefrost ? '#f59e0b' : '#2E5BFF' }}>
-                                {evaporator !== null && !isNaN(evaporator) ? evaporator.toFixed(1) : '—'}
+                                {fmt(row.temp_evaporator)}
                               </span>
                               {isDefrost && (
                                 <span style={{ fontSize: '0.6rem', fontWeight: 800, color: '#f59e0b', background: 'rgba(245,158,11,0.12)', padding: '1px 5px', borderRadius: '4px', border: '1px solid rgba(245,158,11,0.25)' }}>
@@ -2081,9 +2118,16 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                               )}
                             </div>
                           </td>
-                          <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#ef4444' }}>
-                            {condenser !== null && !isNaN(condenser) ? condenser.toFixed(1) : '—'}
-                          </td>
+                          {(isModelA || isModelB) && (
+                            <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#60a5fa' }}>{fmt(row.temp_evaporator2)}</td>
+                          )}
+                          {isModelB && (
+                            <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#93c5fd' }}>{fmt(row.temp_evaporator3)}</td>
+                          )}
+                          <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#ef4444' }}>{fmt(row.temp_condenser)}</td>
+                          {isModelB && (
+                            <td style={{ padding: '8px 14px', fontFamily: 'monospace', fontWeight: 700, color: '#f87171' }}>{fmt(row.temp_condenser2)}</td>
+                          )}
                         </tr>
                       );
                     })}
@@ -2097,12 +2141,27 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                       <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#10b981' }}>
                         {summary.cabinet.avg !== null ? `${summary.cabinet.avg}°` : '—'}
                       </td>
+                      {(unit?.iot_model_type === 'MODEL_A' || unit?.iot_model_type === 'MODEL_B') && (
+                        <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#34d399' }}>—</td>
+                      )}
+                      {unit?.iot_model_type === 'MODEL_B' && (
+                        <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#6ee7b7' }}>—</td>
+                      )}
                       <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#2E5BFF' }}>
                         {summary.evaporator.avg !== null ? `${summary.evaporator.avg}°` : '—'}
                       </td>
+                      {(unit?.iot_model_type === 'MODEL_A' || unit?.iot_model_type === 'MODEL_B') && (
+                        <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#60a5fa' }}>—</td>
+                      )}
+                      {unit?.iot_model_type === 'MODEL_B' && (
+                        <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#93c5fd' }}>—</td>
+                      )}
                       <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#ef4444' }}>
                         {summary.condenser.avg !== null ? `${summary.condenser.avg}°` : '—'}
                       </td>
+                      {unit?.iot_model_type === 'MODEL_B' && (
+                        <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 900, color: '#f87171' }}>—</td>
+                      )}
                     </tr>
                   </tfoot>
                 </table>

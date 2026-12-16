@@ -885,8 +885,13 @@ export class IotService {
       SELECT 
         to_char(to_timestamp(floor(extract(epoch from recorded_at) / $1) * $1) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS recorded_at,
         ROUND(AVG(temp_cabinet)::numeric, 1) as temp_cabinet,
+        ROUND(AVG(temp_cabinet2)::numeric, 1) as temp_cabinet2,
+        ROUND(AVG(temp_cabinet3)::numeric, 1) as temp_cabinet3,
         ROUND(AVG(temp_evaporator)::numeric, 1) as temp_evaporator,
+        ROUND(AVG(temp_evaporator2)::numeric, 1) as temp_evaporator2,
+        ROUND(AVG(temp_evaporator3)::numeric, 1) as temp_evaporator3,
         ROUND(AVG(temp_condenser)::numeric, 1) as temp_condenser,
+        ROUND(AVG(temp_condenser2)::numeric, 1) as temp_condenser2,
         ROUND(AVG(voltage)::numeric, 1) as voltage,
         ROUND(AVG(current)::numeric, 2) as current,
         ROUND(AVG(power)::numeric, 1) as power,
