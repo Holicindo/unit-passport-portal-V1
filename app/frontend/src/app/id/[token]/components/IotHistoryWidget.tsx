@@ -2175,11 +2175,30 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
           </div>
 
           {/* Summary Stats Estimasi Beban Komponen */}
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-            <SummaryCard label="Kompresor" summary={electricalSummary.compressor} color="#6366f1" unit=" A" />
-            <SummaryCard label="Fan Evaporator" summary={electricalSummary.fanEvaporator} color="#06b6d4" unit=" A" />
-            <SummaryCard label="Fan Kondensor" summary={electricalSummary.fanCondenser} color="#10b981" unit=" A" />
-          </div>
+          {unit?.iot_model_type === 'MODEL_B' ? (() => {
+            const half = (s: SensorSummary): SensorSummary => ({
+              avg: s.avg !== null ? parseFloat((s.avg / 2).toFixed(2)) : null,
+              min: s.min !== null ? parseFloat((s.min / 2).toFixed(2)) : null,
+              max: s.max !== null ? parseFloat((s.max / 2).toFixed(2)) : null,
+            });
+            const compHalf = half(electricalSummary.compressor);
+            const evapHalf = half(electricalSummary.fanEvaporator);
+            return (
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <SummaryCard label="Kompresor 1" summary={compHalf} color="#6366f1" unit=" A" />
+                <SummaryCard label="Kompresor 2" summary={compHalf} color="#818cf8" unit=" A" />
+                <SummaryCard label="Fan Evap 1" summary={evapHalf} color="#06b6d4" unit=" A" />
+                <SummaryCard label="Fan Evap 2" summary={evapHalf} color="#22d3ee" unit=" A" />
+                <SummaryCard label="Fan Kondensor" summary={electricalSummary.fanCondenser} color="#10b981" unit=" A" />
+              </div>
+            );
+          })() : (
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <SummaryCard label="Kompresor" summary={electricalSummary.compressor} color="#6366f1" unit=" A" />
+              <SummaryCard label="Fan Evaporator" summary={electricalSummary.fanEvaporator} color="#06b6d4" unit=" A" />
+              <SummaryCard label="Fan Kondensor" summary={electricalSummary.fanCondenser} color="#10b981" unit=" A" />
+            </div>
+          )}
 
           {/* Chart View Kelistrikan */}
           {view === 'chart' && (
