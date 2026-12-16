@@ -165,6 +165,17 @@ export default function PartnerIotInstallPage() {
         current_offset: ampereDiff ?? 0,
       });
 
+      await unitApi.update(unit.id, {
+        specs: {
+          ...(unit.specs || {}),
+          iot_limits: {
+            cabinet: { min: limits.cabinetMin, max: limits.cabinetMax },
+            evaporator: { min: limits.evapMin, max: limits.evapMax },
+            condenser: { min: limits.condMin, max: limits.condMax },
+          },
+        },
+      });
+
       // 3. Catat otomatis ke Riwayat / Log Unit sebagai "Instalasi IoT"
       const techName = user?.full_name || user?.name || user?.email || 'Teknisi';
       const summary = [
@@ -444,6 +455,40 @@ export default function PartnerIotInstallPage() {
                       onChange={(e) => setTempOffsets(prev => ({ ...prev, [item.key]: parseFloat(e.target.value || '0') }))}
                       style={inputStyle}
                     />
+                  </div>
+                ))}
+              </div>
+
+              {/* Batas Suhu Min/Max */}
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#94a3b8', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Thermometer size={15} color="#34d399" /> Batas Suhu Normal (Min / Max °C)
+              </div>
+              <div style={{ background: '#1e293b', padding: '12px', borderRadius: '10px', marginBottom: '14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {[
+                  { label: 'Kabinet (°C)', minKey: 'cabinetMin' as const, maxKey: 'cabinetMax' as const },
+                  { label: 'Evaporator (°C)', minKey: 'evapMin' as const, maxKey: 'evapMax' as const },
+                  { label: 'Kondensor (°C)', minKey: 'condMin' as const, maxKey: 'condMax' as const },
+                ].map(row => (
+                  <div key={row.label} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#cbd5e1' }}>{row.label}</span>
+                    <div>
+                      <label style={{ fontSize: '0.65rem', color: '#94a3b8', display: 'block' }}>Min</label>
+                      <input
+                        type="number"
+                        value={limits[row.minKey]}
+                        onChange={(e) => setLimits(prev => ({ ...prev, [row.minKey]: Number(e.target.value) }))}
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '0.65rem', color: '#94a3b8', display: 'block' }}>Max</label>
+                      <input
+                        type="number"
+                        value={limits[row.maxKey]}
+                        onChange={(e) => setLimits(prev => ({ ...prev, [row.maxKey]: Number(e.target.value) }))}
+                        style={inputStyle}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
