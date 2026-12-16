@@ -30,10 +30,10 @@ export default function PartnerIotInstallPage() {
   const [loadingTelemetry, setLoadingTelemetry] = useState(false);
 
   // Step 3: Calibration & Limits
-  const [tempOffsets, setTempOffsets] = useState<Record<string, number>>({
-    cabinet1: 0, cabinet2: 0, cabinet3: 0,
-    evap1: 0, evap2: 0, evap3: 0,
-    cond1: 0, cond2: 0,
+  const [tempOffsets, setTempOffsets] = useState<Record<string, string>>({
+    cabinet1: '0', cabinet2: '0', cabinet3: '0',
+    evap1: '0', evap2: '0', evap3: '0',
+    cond1: '0', cond2: '0',
   });
   const [limits, setLimits] = useState({
     cabinetMin: 0, cabinetMax: 15,
@@ -155,11 +155,11 @@ export default function PartnerIotInstallPage() {
         // lanjutkan meski upload media mengembalikan format berbeda
       }
 
-      // 2. Simpan kalibrasi IoT
+      // 2. Simpan kalibrasi IoT & batas suhu unit
       await iotApi.updateCalibration(unit.id, {
-        cabinet_offset: tempOffsets.cabinet1,
-        evaporator_offset: tempOffsets.evap1,
-        condenser_offset: tempOffsets.cond1,
+        cabinet_offset: parseFloat(tempOffsets.cabinet1 || '0') || 0,
+        evaporator_offset: parseFloat(tempOffsets.evap1 || '0') || 0,
+        condenser_offset: parseFloat(tempOffsets.cond1 || '0') || 0,
         voltage_offset: parseFloat(voltageOffset || '0'),
         power_multiplier: parseFloat(powerMultiplier || '1'),
         current_offset: ampereDiff ?? 0,
@@ -449,10 +449,16 @@ export default function PartnerIotInstallPage() {
                   <div key={item.key}>
                     <label style={{ fontSize: '0.72rem', color: '#cbd5e1', display: 'block', marginBottom: '4px' }}>{item.label}</label>
                     <input
-                      type="number"
-                      step="0.1"
-                      value={tempOffsets[item.key]}
-                      onChange={(e) => setTempOffsets(prev => ({ ...prev, [item.key]: parseFloat(e.target.value || '0') }))}
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={tempOffsets[item.key] ?? '0'}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (/^-?\d*\.?\d*$/.test(v)) {
+                          setTempOffsets(prev => ({ ...prev, [item.key]: v }));
+                        }
+                      }}
                       style={inputStyle}
                     />
                   </div>
