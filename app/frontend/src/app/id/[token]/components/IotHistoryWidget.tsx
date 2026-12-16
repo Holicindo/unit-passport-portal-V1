@@ -327,22 +327,30 @@ function SensorLineChart({ data, iotModelType }: { data: HistoryPoint[]; iotMode
       overflow: 'hidden', 
       padding: '20px 10px' 
     }}>
+      {/* Dynamic Legend */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 18px', padding: '0 24px 10px', alignItems: 'center' }}>
+        {[
+          { label: (isModelA || isModelB) ? 'Kabinet 1°C' : 'Kabinet°C', color: '#10b981', dash: false },
+          ...(isModelA || isModelB ? [{ label: 'Kabinet 2°C', color: '#34d399', dash: true }] : []),
+          ...(isModelB ? [{ label: 'Kabinet 3°C', color: '#6ee7b7', dash: true }] : []),
+          { label: (isModelA || isModelB) ? 'Evap 1°C' : 'Evaporator°C', color: '#2E5BFF', dash: false },
+          ...(isModelA || isModelB ? [{ label: 'Evap 2°C', color: '#60a5fa', dash: true }] : []),
+          ...(isModelB ? [{ label: 'Evap 3°C', color: '#93c5fd', dash: true }] : []),
+          { label: isModelB ? 'Kondensor 1°C' : 'Kondensor°C', color: '#ef4444', dash: false },
+          ...(isModelB ? [{ label: 'Kondensor 2°C', color: '#f87171', dash: true }] : []),
+        ].map(item => (
+          <div key={item.label} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', fontWeight: 700, color: '#94a3b8' }}>
+            <span>{item.label}</span>
+            <span style={{
+              width: '22px',
+              height: '0px',
+              borderTop: `3px ${item.dash ? 'dashed' : 'solid'} ${item.color}`,
+              display: 'inline-block',
+            }} />
+          </div>
+        ))}
+      </div>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
-
-        {/* Top Legend matching image style */}
-        <g transform={`translate(${PAD_LEFT}, 25)`}>
-          {/* Kabinet */}
-          <text x="0" y="0" fontSize="14" fill="#94a3b8" fontWeight="bold" fontFamily="sans-serif">Kabinet°C</text>
-          <line x1="75" y1="-5" x2="115" y2="-5" stroke="#10b981" strokeWidth="3" />
-
-          {/* Evaporator */}
-          <text x="145" y="0" fontSize="14" fill="#94a3b8" fontWeight="bold" fontFamily="sans-serif">Evaporator°C</text>
-          <line x1="240" y1="-5" x2="280" y2="-5" stroke="#2E5BFF" strokeWidth="3" />
-
-          {/* Kondensor */}
-          <text x="310" y="0" fontSize="14" fill="#94a3b8" fontWeight="bold" fontFamily="sans-serif">Kondensor°C</text>
-          <line x1="400" y1="-5" x2="440" y2="-5" stroke="#ef4444" strokeWidth="3" />
-        </g>
 
         {/* Chart Frame Border */}
         <rect x={PAD_LEFT} y={PAD_TOP} width={chartW} height={chartH} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
