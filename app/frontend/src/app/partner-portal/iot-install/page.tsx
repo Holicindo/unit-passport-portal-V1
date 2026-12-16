@@ -165,18 +165,6 @@ export default function PartnerIotInstallPage() {
         current_offset: ampereDiff ?? 0,
       });
 
-      await unitApi.update(unit.id, {
-        specs: {
-          ...(unit.specs || {}),
-          iot_limits: {
-            cabinet: { min: limits.cabinetMin, max: limits.cabinetMax },
-            evaporator: { min: limits.evapMin, max: limits.evapMax },
-            condenser: { min: limits.condMin, max: limits.condMax },
-          },
-        },
-      });
-
-      // 3. Catat otomatis ke Riwayat / Log Unit sebagai "Instalasi IoT"
       const techName = user?.full_name || user?.name || user?.email || 'Teknisi';
       const summary = [
         `Instalasi IoT (${isModelB ? 'Model B - 8 Sensor' : 'Model A - 5 Sensor'}) oleh ${techName}.`,
@@ -188,12 +176,21 @@ export default function PartnerIotInstallPage() {
         notes ? `Catatan: ${notes}` : '',
       ].filter(Boolean).join(' ');
 
-      await serviceLogApi.create({
-        unitId: unit.id,
-        issue_description: 'Instalasi IoT',
-        action_taken: summary,
-        technician_name: techName,
-        status: 'COMPLETED',
+      await unitApi.update(unit.id, {
+        specs: {
+          ...(unit.specs || {}),
+          iot_limits: {
+            cabinet: { min: limits.cabinetMin, max: limits.cabinetMax },
+            evaporator: { min: limits.evapMin, max: limits.evapMax },
+            condenser: { min: limits.condMin, max: limits.condMax },
+          },
+          iot_installation: {
+            installed_at: new Date().toISOString(),
+            technician_name: techName,
+            summary,
+            photos: uploadedUrls,
+          },
+        },
       });
 
       setSubmitSuccess(true);

@@ -471,21 +471,21 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
                   gap: '10px',
                 }}>
                   {/* Baris 1: Kabinet 1..N + Kondensor 1 */}
-                  <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 1 (Ambient)' : 'Kabinet 1'} rawValue={data.temp_cabinet} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
-                  <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 2 (Cold)' : 'Kabinet 2'} rawValue={data.temp_cabinet2 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
+                  <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 1 (Ambient)' : 'Kabinet 1'} rawValue={data.temp_cabinet} min={limits.cabinet.min} max={limits.cabinet.max} offset={(data as any)._offsets?.cabinet ?? offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
+                  <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 2 (Cold)' : 'Kabinet 2'} rawValue={data.temp_cabinet2 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={(data as any)._offsets?.cabinet ?? offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
                   {isModelB && (
-                    <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 3 (RTD)' : 'Kabinet 3'} rawValue={data.temp_cabinet3 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
+                    <TempCard label={unit?.serial_number === 'A26021654' ? 'Kabinet 3 (RTD)' : 'Kabinet 3'} rawValue={data.temp_cabinet3 ?? null} min={limits.cabinet.min} max={limits.cabinet.max} offset={(data as any)._offsets?.cabinet ?? offsets.cabinet} icon={ShelvingUnit} isOffline={isOffline} isWarmup={isWarmup} />
                   )}
-                  <TempCard label="Kondensor 1" rawValue={data.temp_condenser} min={limits.condenser.min} max={limits.condenser.max} offset={offsets.condenser} icon={Thermometer} isOffline={isOffline} isWarmup={isWarmup} />
+                  <TempCard label="Kondensor 1" rawValue={data.temp_condenser} min={limits.condenser.min} max={limits.condenser.max} offset={(data as any)._offsets?.condenser ?? offsets.condenser} icon={Thermometer} isOffline={isOffline} isWarmup={isWarmup} />
 
                   {/* Baris 2: Evaporator 1..N (sejajar di bawah Kabinet) + Kondensor 2 (di bawah Kondensor 1) */}
-                  <TempCard label="Evaporator 1" rawValue={data.temp_evaporator} min={limits.evaporator.min} max={limits.evaporator.max} offset={offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
-                  <TempCard label="Evaporator 2" rawValue={data.temp_evaporator2 ?? null} min={limits.evaporator.min} max={limits.evaporator.max} offset={offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
+                  <TempCard label="Evaporator 1" rawValue={data.temp_evaporator} min={limits.evaporator.min} max={limits.evaporator.max} offset={(data as any)._offsets?.evaporator ?? offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
+                  <TempCard label="Evaporator 2" rawValue={data.temp_evaporator2 ?? null} min={limits.evaporator.min} max={limits.evaporator.max} offset={(data as any)._offsets?.evaporator ?? offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
                   {isModelB && (
-                    <TempCard label="Evaporator 3" rawValue={data.temp_evaporator3 ?? null} min={limits.evaporator.min} max={limits.evaporator.max} offset={offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
+                    <TempCard label="Evaporator 3" rawValue={data.temp_evaporator3 ?? null} min={limits.evaporator.min} max={limits.evaporator.max} offset={(data as any)._offsets?.evaporator ?? offsets.evaporator} icon={ThermometerSnowflake} isOffline={isOffline} isWarmup={isWarmup} />
                   )}
                   {isModelB && (
-                    <TempCard label="Kondensor 2" rawValue={data.temp_condenser2 ?? null} min={limits.condenser.min} max={limits.condenser.max} offset={offsets.condenser} icon={Thermometer} isOffline={isOffline} isWarmup={isWarmup} />
+                    <TempCard label="Kondensor 2" rawValue={data.temp_condenser2 ?? null} min={limits.condenser.min} max={limits.condenser.max} offset={(data as any)._offsets?.condenser ?? offsets.condenser} icon={Thermometer} isOffline={isOffline} isWarmup={isWarmup} />
                   )}
                 </div>
               );
