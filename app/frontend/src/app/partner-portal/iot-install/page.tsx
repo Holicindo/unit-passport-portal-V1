@@ -178,12 +178,11 @@ export default function PartnerIotInstallPage() {
       ].filter(Boolean).join(' ');
 
       await serviceLogApi.create({
-        unit_id: unit.id,
-        service_type: 'Instalasi IoT',
-        description: summary,
+        unitId: unit.id,
+        issue_description: 'Instalasi IoT',
+        action_taken: summary,
         technician_name: techName,
         status: 'COMPLETED',
-        attachments: uploadedUrls,
       });
 
       setSubmitSuccess(true);
