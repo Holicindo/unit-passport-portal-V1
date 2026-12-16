@@ -471,9 +471,20 @@ function SensorLineChart({ data, iotModelType }: { data: HistoryPoint[]; iotMode
             month: 'short',
           });
 
+          const tooltipRows = [
+            { label: (isModelA || isModelB) ? 'Kabinet 1:' : 'Kabinet:', val: dataPoint.temp_cabinet, color: '#10b981' },
+            ...(isModelA || isModelB ? [{ label: 'Kabinet 2:', val: dataPoint.temp_cabinet2, color: '#34d399' }] : []),
+            ...(isModelB ? [{ label: 'Kabinet 3:', val: dataPoint.temp_cabinet3, color: '#6ee7b7' }] : []),
+            { label: (isModelA || isModelB) ? 'Evap 1:' : 'Evap:', val: dataPoint.temp_evaporator, color: '#2E5BFF' },
+            ...(isModelA || isModelB ? [{ label: 'Evap 2:', val: dataPoint.temp_evaporator2, color: '#60a5fa' }] : []),
+            ...(isModelB ? [{ label: 'Evap 3:', val: dataPoint.temp_evaporator3, color: '#93c5fd' }] : []),
+            { label: isModelB ? 'Kondensor 1:' : 'Kondensor:', val: dataPoint.temp_condenser, color: '#ef4444' },
+            ...(isModelB ? [{ label: 'Kondensor 2:', val: dataPoint.temp_condenser2, color: '#f87171' }] : []),
+          ];
+
           // Prevent tooltip overflow beyond chart bounds
-          const tooltipWidth = 140;
-          const tooltipHeight = 78;
+          const tooltipWidth = 152;
+          const tooltipHeight = 26 + tooltipRows.length * 16;
           let tooltipX = x - tooltipWidth / 2;
           if (tooltipX < PAD_LEFT) tooltipX = PAD_LEFT;
           if (tooltipX + tooltipWidth > W - PAD_RIGHT) tooltipX = W - PAD_RIGHT - tooltipWidth;
@@ -513,24 +524,18 @@ function SensorLineChart({ data, iotModelType }: { data: HistoryPoint[]; iotMode
               >
                 {dateStr} · {timeStr} WIB
               </text>
-              {/* Kabinet */}
-              <circle cx={tooltipX + 14} cy={tooltipY + 32} r={3} fill="#10b981" />
-              <text x={tooltipX + 22} y={tooltipY + 35} fontSize="10" fill="#cbd5e1" fontFamily="sans-serif">Kabinet:</text>
-              <text x={tooltipX + tooltipWidth - 10} y={tooltipY + 35} fontSize="10" fill="#10b981" fontWeight="800" textAnchor="end" fontFamily="monospace">
-                {dataPoint.temp_cabinet !== null && dataPoint.temp_cabinet !== undefined ? `${Number(dataPoint.temp_cabinet).toFixed(1)}°` : '—'}
-              </text>
-              {/* Evaporator */}
-              <circle cx={tooltipX + 14} cy={tooltipY + 48} r={3} fill="#2E5BFF" />
-              <text x={tooltipX + 22} y={tooltipY + 51} fontSize="10" fill="#cbd5e1" fontFamily="sans-serif">Evap:</text>
-              <text x={tooltipX + tooltipWidth - 10} y={tooltipY + 51} fontSize="10" fill="#2E5BFF" fontWeight="800" textAnchor="end" fontFamily="monospace">
-                {dataPoint.temp_evaporator !== null && dataPoint.temp_evaporator !== undefined ? `${Number(dataPoint.temp_evaporator).toFixed(1)}°` : '—'}
-              </text>
-              {/* Kondensor */}
-              <circle cx={tooltipX + 14} cy={tooltipY + 64} r={3} fill="#ef4444" />
-              <text x={tooltipX + 22} y={tooltipY + 67} fontSize="10" fill="#cbd5e1" fontFamily="sans-serif">Kondensor:</text>
-              <text x={tooltipX + tooltipWidth - 10} y={tooltipY + 67} fontSize="10" fill="#ef4444" fontWeight="800" textAnchor="end" fontFamily="monospace">
-                {dataPoint.temp_condenser !== null && dataPoint.temp_condenser !== undefined ? `${Number(dataPoint.temp_condenser).toFixed(1)}°` : '—'}
-              </text>
+              {tooltipRows.map((row, rIdx) => {
+                const cy = tooltipY + 32 + rIdx * 16;
+                return (
+                  <g key={row.label}>
+                    <circle cx={tooltipX + 14} cy={cy} r={3} fill={row.color} />
+                    <text x={tooltipX + 22} y={cy + 3} fontSize="10" fill="#cbd5e1" fontFamily="sans-serif">{row.label}</text>
+                    <text x={tooltipX + tooltipWidth - 10} y={cy + 3} fontSize="10" fill={row.color} fontWeight="800" textAnchor="end" fontFamily="monospace">
+                      {row.val !== null && row.val !== undefined && !isNaN(Number(row.val)) ? `${Number(row.val).toFixed(1)}°` : '—'}
+                    </text>
+                  </g>
+                );
+              })}
             </g>
           );
         })()}
