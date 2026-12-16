@@ -2533,7 +2533,9 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                   ...(isModelB ? [{ key: 'condenser2', label: 'Suhu Kondensor 2 (°C)', color: '#f87171' }] : []),
                 ];
                 return items;
-              })().map(({ key, label, color }) => (
+              })().map(({ key, label, color }) => {
+                const currentLimit = (tempLimits as any)[key] || { min: key.startsWith('evap') ? -25 : key.startsWith('cond') ? 25 : 0, max: key.startsWith('evap') ? 10 : key.startsWith('cond') ? 65 : 15 };
+                return (
                 <div key={key} style={{ background: 'rgba(0,0,0,0.02)', padding: '12px 14px', borderRadius: '10px', border: '1px solid rgba(0,0,0,0.05)' }}>
                   <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-deep-navy)', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: color }} />
@@ -2544,8 +2546,8 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                       <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: '#64748b', marginBottom: '4px' }}>Min</label>
                       <input
                         type="number"
-                        value={tempLimits[key as keyof typeof tempLimits].min}
-                        onChange={e => setTempLimits(prev => ({ ...prev, [key]: { ...prev[key as keyof typeof tempLimits], min: Number(e.target.value) } }))}
+                        value={currentLimit.min}
+                        onChange={e => setTempLimits((prev: any) => ({ ...prev, [key]: { ...(prev[key] || currentLimit), min: Number(e.target.value) } }))}
                         style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.9rem', fontFamily: 'monospace', fontWeight: 600, outline: 'none' }}
                       />
                     </div>
@@ -2553,14 +2555,15 @@ export default function IotHistoryWidget({ unitId, unit, onUnitUpdate }: IotHist
                       <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: '#64748b', marginBottom: '4px' }}>Max</label>
                       <input
                         type="number"
-                        value={tempLimits[key as keyof typeof tempLimits].max}
-                        onChange={e => setTempLimits(prev => ({ ...prev, [key]: { ...prev[key as keyof typeof tempLimits], max: Number(e.target.value) } }))}
+                        value={currentLimit.max}
+                        onChange={e => setTempLimits((prev: any) => ({ ...prev, [key]: { ...(prev[key] || currentLimit), max: Number(e.target.value) } }))}
                         style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.9rem', fontFamily: 'monospace', fontWeight: 600, outline: 'none' }}
                       />
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(0,0,0,0.08)', background: '#f8fafc', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
