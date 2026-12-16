@@ -105,7 +105,7 @@ export class UnitsController {
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.ADMIN)
+  @Roles(UserRole.ADMIN, UserRole.PARTNER, UserRole.MECHANIC)
   @ApiBearerAuth()
   @Patch(':id')
   @ApiOperation({ summary: 'Admin: Update unit specs, model name, warranty, etc.' })
