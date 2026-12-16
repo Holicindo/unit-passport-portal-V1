@@ -176,6 +176,18 @@ export default function PartnerIotInstallPage() {
         notes ? `Catatan: ${notes}` : '',
       ].filter(Boolean).join(' ');
 
+      const newInstallEntry = {
+        installed_at: new Date().toISOString(),
+        technician_name: techName,
+        summary,
+        photos: uploadedUrls,
+      };
+      const prevHistory = Array.isArray(unit.specs?.iot_installation_history)
+        ? unit.specs.iot_installation_history
+        : unit.specs?.iot_installation
+          ? [unit.specs.iot_installation]
+          : [];
+
       await unitApi.update(unit.id, {
         specs: {
           ...(unit.specs || {}),
@@ -184,12 +196,8 @@ export default function PartnerIotInstallPage() {
             evaporator: { min: parseFloat(limits.evapMin || '-25') || -25, max: parseFloat(limits.evapMax || '10') || 10 },
             condenser: { min: parseFloat(limits.condMin || '25') || 25, max: parseFloat(limits.condMax || '65') || 65 },
           },
-          iot_installation: {
-            installed_at: new Date().toISOString(),
-            technician_name: techName,
-            summary,
-            photos: uploadedUrls,
-          },
+          iot_installation: newInstallEntry,
+          iot_installation_history: [newInstallEntry, ...prevHistory],
         },
       });
 
