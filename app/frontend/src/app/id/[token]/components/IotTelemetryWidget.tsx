@@ -237,11 +237,12 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
     const fetchCalibration = async () => {
       try {
         const { data } = await iotApi.getCalibration(unitId);
-        if (data && data.data) {
+        const cal = data?.data || data;
+        if (cal && (cal.cabinet_offset !== undefined || cal.evaporator_offset !== undefined || cal.condenser_offset !== undefined)) {
           setOffsets({
-            cabinet: data.data.cabinet_offset || 0,
-            evaporator: data.data.evaporator_offset || 0,
-            condenser: data.data.condenser_offset || 0,
+            cabinet: Number(cal.cabinet_offset || 0),
+            evaporator: Number(cal.evaporator_offset || 0),
+            condenser: Number(cal.condenser_offset || 0),
           });
         }
       } catch (err) {
