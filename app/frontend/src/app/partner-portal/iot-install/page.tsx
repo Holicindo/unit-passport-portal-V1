@@ -35,11 +35,11 @@ export default function PartnerIotInstallPage() {
     evap1: '0', evap2: '0', evap3: '0',
     cond1: '0', cond2: '0',
   });
-  const [limits, setLimits] = useState({
-    cabinetMin: 0, cabinetMax: 15,
-    evapMin: -25, evapMax: 10,
-    condMin: 25, condMax: 65,
-    voltMin: 190, voltMax: 240,
+  const [limits, setLimits] = useState<Record<string, string>>({
+    cabinetMin: '0', cabinetMax: '15',
+    evapMin: '-25', evapMax: '10',
+    condMin: '25', condMax: '65',
+    voltMin: '190', voltMax: '240',
   });
   const [avoAmpere, setAvoAmpere] = useState<string>('');
   const [voltageOffset, setVoltageOffset] = useState<string>('0');
@@ -180,9 +180,9 @@ export default function PartnerIotInstallPage() {
         specs: {
           ...(unit.specs || {}),
           iot_limits: {
-            cabinet: { min: limits.cabinetMin, max: limits.cabinetMax },
-            evaporator: { min: limits.evapMin, max: limits.evapMax },
-            condenser: { min: limits.condMin, max: limits.condMax },
+            cabinet: { min: parseFloat(limits.cabinetMin || '0') || 0, max: parseFloat(limits.cabinetMax || '15') || 15 },
+            evaporator: { min: parseFloat(limits.evapMin || '-25') || -25, max: parseFloat(limits.evapMax || '10') || 10 },
+            condenser: { min: parseFloat(limits.condMin || '25') || 25, max: parseFloat(limits.condMax || '65') || 65 },
           },
           iot_installation: {
             installed_at: new Date().toISOString(),
@@ -477,18 +477,30 @@ export default function PartnerIotInstallPage() {
                     <div>
                       <label style={{ fontSize: '0.65rem', color: '#94a3b8', display: 'block' }}>Min</label>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={limits[row.minKey]}
-                        onChange={(e) => setLimits(prev => ({ ...prev, [row.minKey]: Number(e.target.value) }))}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          if (/^-?\d*\.?\d*$/.test(v)) {
+                            setLimits(prev => ({ ...prev, [row.minKey]: v }));
+                          }
+                        }}
                         style={inputStyle}
                       />
                     </div>
                     <div>
                       <label style={{ fontSize: '0.65rem', color: '#94a3b8', display: 'block' }}>Max</label>
                       <input
-                        type="number"
+                        type="text"
+                        inputMode="decimal"
                         value={limits[row.maxKey]}
-                        onChange={(e) => setLimits(prev => ({ ...prev, [row.maxKey]: Number(e.target.value) }))}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          if (/^-?\d*\.?\d*$/.test(v)) {
+                            setLimits(prev => ({ ...prev, [row.maxKey]: v }));
+                          }
+                        }}
                         style={inputStyle}
                       />
                     </div>
