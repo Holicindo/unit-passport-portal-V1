@@ -156,7 +156,7 @@ export default function PartnerIotInstallPage() {
       }
 
       // 2. Simpan kalibrasi IoT & batas suhu unit
-      await iotApi.updateCalibration(unit.id, {
+      await iotApi.createCalibration(unit.id, {
         cabinet_offset: parseFloat(tempOffsets.cabinet1 || '0') || 0,
         evaporator_offset: parseFloat(tempOffsets.evap1 || '0') || 0,
         condenser_offset: parseFloat(tempOffsets.cond1 || '0') || 0,
