@@ -334,10 +334,13 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
     ? Math.floor((Date.now() - lastFetched.getTime()) / 1000)
     : null;
 
-  // Membaca waktu dari string
+  // Membaca waktu dari string (koreksi otomatis jika tercatat double +7 jam WIB)
   const getCorrectedDate = (dateStr: string) => {
     if (!dateStr) return null;
     let d = new Date(dateStr.endsWith('Z') || dateStr.includes('+') ? dateStr : `${dateStr}Z`);
+    if (d.getTime() - Date.now() > 5 * 60 * 1000) {
+      d = new Date(d.getTime() - 7 * 60 * 60 * 1000);
+    }
     return d;
   };
 
