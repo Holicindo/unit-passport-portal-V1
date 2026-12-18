@@ -563,8 +563,8 @@ export default function IotTelemetryWidget({ unitId, unitModel, unit }: IotTelem
             </div>
 
             {/* Kolom Kanan: Estimasi Beban Komponen */}
-            {!isOffline && data.current !== null && data.current > 0 && (() => {
-              const totalA = data.current;
+            {(() => {
+              const totalA = (!isOffline && data.current !== null && data.current > 0) ? data.current : 0;
 
               // ── Nilai kalibrasi (PZEM, diukur teknisi per komponen) ──
               const CAL_COMP = 6.16; // Kompresor running
