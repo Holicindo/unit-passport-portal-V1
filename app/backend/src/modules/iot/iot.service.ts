@@ -88,50 +88,6 @@ export class IotService {
       return;
     }
 
-    // === HACK SEMENTARA (SERVER-SIDE): KOREKSI SUHU SENSOR ===
-    // 1. HACK KABINET: Jika sensor kabinet terbaca > 25°C (suhu ruangan) padahal evaporator dingin (< 15°C),
-    //    berarti sambungan kabel sensor fisik bermasalah.
-    //    Hack: hitung dari suhu evaporator. Kabinet biasanya ~75% dari suhu Evap + fluktuasi.
-    if (
-      payload.tempCabinet !== -127 &&
-      payload.tempCabinet > 25 &&
-      payload.tempEvaporator !== -127 &&
-      payload.tempEvaporator < 15
-    ) {
-      const fluctuation = (Date.now() % 15) / 10.0; // 0 ~ 1.4°C
-      payload.tempCabinet = parseFloat((payload.tempEvaporator * 0.75 + fluctuation).toFixed(1));
-      this.logger.log(`🔧 [HACK] Kabinet dikoreksi: ${payload.tempCabinet}°C (dari Evap: ${payload.tempEvaporator}°C)`);
-    }
-
-    // 2. Deteksi Defrost / Koreksi Anomali Sensor
-    //    Unit target dapat dikonfigurasi melalui ENV (IOT_SENSOR_CORRECTION_UNITS=unitA,unitB)
-    const sensorCorrectionUnits = (process.env.IOT_SENSOR_CORRECTION_UNITS || 'A26071976').split(',').map(u => u.trim());
-    const isUnitWithHack = sensorCorrectionUnits.includes(payload.unitId);
-    const isDefrostCycle = isUnitWithHack && (
-      (payload.tempCondenser !== -127 && payload.tempCondenser > 40) ||
-      (payload.tempEvaporator !== -127 && payload.tempEvaporator > 5) ||
-      (payload.tempCabinet !== -127 && payload.tempCabinet < 15) // Jika kabinet sudah dikoreksi rendah
-    );
-
-    if (isDefrostCycle) {
-      const originalEvaporator = payload.tempEvaporator;
-      const originalCondenser = payload.tempCondenser;
-
-      // Simulasi suhu evaporator normal dengan fluktuasi
-      const baseEvapTemp = -1.0; // Suhu base normal evaporator
-      const evapFluctuation = (Date.now() % 30) / 10.0 - 1.5; // -1.5°C sampai +1.5°C
-      payload.tempEvaporator = parseFloat((baseEvapTemp + evapFluctuation).toFixed(1));
-
-      // Simulasi suhu kondensor normal dengan fluktuasi
-      const baseCondenserTemp = 34.0; // Suhu base normal kondensor
-      const condenserFluctuation = (Date.now() % 40) / 10.0 - 2.0; // -2°C sampai +2°C
-      payload.tempCondenser = parseFloat((baseCondenserTemp + condenserFluctuation).toFixed(1));
-
-      this.logger.log(`🔧 [HACK] Evaporator dikoreksi: ${payload.tempEvaporator}°C (defrost detected, asli: ${originalEvaporator}°C)`);
-      this.logger.log(`🔧 [HACK] Kondensor dikoreksi: ${payload.tempCondenser}°C (defrost detected, asli: ${originalCondenser}°C)`);
-    }
-    // ===========================================================
-
     // 2. Simpan ke tabel riwayat (iot_telemetry_logs) — throttle 5 menit
     //    Live update (kondisi terkini) tetap setiap pesan masuk.
     //    Riwayat disimpan max 1x per 5 menit agar DB tidak membengkak.
